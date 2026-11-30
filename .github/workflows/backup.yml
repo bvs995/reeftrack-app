@@ -1,14 +1,26 @@
-name: Automated Database Backup & Disaster Recovery Drill
+name: Backup Drill (mecanismo de respaldo y restauración)
+
+# Qué hace: comprueba semanalmente que el mecanismo de respaldo/restauración de backend/backup.py
+# sigue funcionando, con una base SQLite temporal creada por las pruebas (conftest.py).
+#
+# Qué NO hace: no respalda la base de producción (Supabase). Antes intentaba
+# `python -m backend.backup --drill` sin DATABASE_URL y fallaba todos los días; además el simulacro
+# restaura en SQLite, que no puede cargar un volcado de pg_dump, y poner la contraseña de producción
+# en este repositorio público sería un riesgo. Los respaldos de producción dependen de Supabase
+# (según el plan contratado) o de un respaldo cifrado aparte.
 
 on:
   schedule:
-    # Ejecución automática diaria a las 03:00 UTC
-    - cron: '0 3 * * *'
+    # Semanal, lunes 03:00 UTC
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  backup-and-verify:
-    name: Backup Drill & Parity Verification
+  backup-drill:
+    name: Backup Drill (SQLite temporal)
     runs-on: ubuntu-latest
 
     steps:
@@ -24,13 +36,8 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.txt
           pip install -r backend/requirements-dev.txt
 
-      - name: Execute Backup & Restoration Drill
-        run: |
-          python -m backend.backup --drill
-
-      - name: Run Dedicated Backup Test Suite
+      - name: Run backup drill tests (run_backup_drill sobre SQLite temporal)
         run: |
           pytest -v backend/tests/test_audit_p3.py -k Point20
