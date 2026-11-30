@@ -2,6 +2,24 @@
   "buildCommand": "cd frontend && npm install && npm run build",
   "outputDirectory": "frontend/dist",
   "framework": "vite",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/privacy",
+      "destination": "/privacidad",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "/terminos",
+      "permanent": true
+    },
+    {
+      "source": "/delete-account",
+      "destination": "/eliminar-cuenta",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

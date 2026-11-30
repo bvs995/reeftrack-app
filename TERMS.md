@@ -5,7 +5,7 @@
 
 <!-- NOTA PARA REVISIÓN LEGAL: borrador redactado a partir de lo que hace la app (no es asesoría legal). Revisar contra la Ley Federal de Protección al Consumidor y la normativa aplicable; completar los datos entre corchetes. Si se habilitan cobros, añadir precios, renovación, cancelación y reembolsos (y las reglas de Google Play si se publica ahí). -->
 
-Estos Términos de Uso regulan el uso de AquaReef ("la Aplicación", "el Servicio"), ofrecido por Brandon Valadez Serrano, con domicilio en Av. Guadalajara 17, Col. Vergel de Guadalupe, C.P. 57150, Nezahualcóyotl, Estado de México, México ("nosotros"). Al crear una cuenta o usar el Servicio aceptas estos términos y nuestra [Política de Privacidad](/privacidad). Si no estás de acuerdo, no uses el Servicio.
+Estos Términos de Uso regulan el uso de AquaReef ("la Aplicación", "el Servicio"), publicado en Google Play por Pixel Reef Studio y ofrecido por su titular, Brandon Valadez Serrano, con domicilio en Av. Guadalajara 17, Col. Vergel de Guadalupe, C.P. 57150, Nezahualcóyotl, Estado de México, México ("nosotros"). Al crear una cuenta o usar el Servicio aceptas estos términos y nuestra [Política de Privacidad](/privacidad). Si no estás de acuerdo, no uses el Servicio.
 
 ---
 

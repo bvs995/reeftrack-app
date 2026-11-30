@@ -96,6 +96,22 @@ class TestAuditP3Point18:
         legal = (src / "components" / "LegalPage.jsx").read_text(encoding="utf-8")
         assert "'/eliminar-cuenta': 'deletion'" in legal
 
+    def test_privacy_policy_identifies_play_listing_and_is_static_html(self):
+        """Google Play rechazó la política por no identificar la app y al desarrollador de la ficha,
+        y su revisor puede no ejecutar JavaScript: las páginas legales se generan como HTML estático."""
+        privacy = (REPO_ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+        for needle in ("AquaReef", "Pixel Reef Studio", "app.vercel.reeftrack_app_pi.twa", "Brandon Valadez Serrano"):
+            assert needle in privacy, f"PRIVACY.md debe incluir: {needle}"
+
+        import json
+        pkg = json.loads((REPO_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
+        assert pkg["scripts"].get("postbuild") == "node scripts/build-legal-pages.mjs"
+        vercel = json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))
+        assert vercel.get("cleanUrls") is True, "cleanUrls permite servir /privacidad desde privacidad.html"
+        script = (REPO_ROOT / "frontend" / "scripts" / "build-legal-pages.mjs").read_text(encoding="utf-8")
+        for out in ("privacidad.html", "terminos.html", "eliminar-cuenta.html"):
+            assert out in script
+
     def test_auth_modal_links_to_public_legal_pages(self):
         """El aviso del registro debe enlazar a las páginas públicas, no ser texto plano."""
         auth = (REPO_ROOT / "frontend" / "src" / "components" / "AuthModal.jsx").read_text(encoding="utf-8")

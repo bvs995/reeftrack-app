@@ -5,13 +5,15 @@
 
 <!-- NOTA PARA REVISIÓN LEGAL: borrador redactado a partir de lo que hace la app (no es asesoría legal). Revisar contra la LFPDPPP vigente (aviso de privacidad integral, derechos ARCO, transferencias), y GDPR/CCPA si habrá usuarios en la UE o California. Completar los datos marcados entre corchetes antes de publicar. -->
 
-Esta Política de Privacidad (aviso de privacidad) explica qué datos personales trata AquaReef ("la Aplicación", "nosotros"), para qué los usamos, con quién los compartimos, cuánto tiempo los conservamos y cómo puedes ejercer tus derechos.
+Esta Política de Privacidad (aviso de privacidad) explica qué datos personales trata la aplicación AquaReef, publicada en Google Play por Pixel Reef Studio ("la Aplicación", "nosotros"), para qué los usamos, con quién los compartimos, cuánto tiempo los conservamos y cómo puedes ejercer tus derechos.
 
 ---
 
 ## 1. Responsable
 
-* **Responsable**: Brandon Valadez Serrano
+* **Aplicación**: AquaReef (en Google Play: "AquaReef", paquete `app.vercel.reeftrack_app_pi.twa`)
+* **Desarrollador en Google Play**: Pixel Reef Studio
+* **Responsable**: Brandon Valadez Serrano (titular de Pixel Reef Studio)
 * **Domicilio**: Av. Guadalajara 17, Col. Vergel de Guadalupe, C.P. 57150, Nezahualcóyotl, Estado de México, México
 * **Contacto de privacidad**: `privacy@aquareef.app`
 * **Sitio y aplicación**: `https://www.aquareef.app` (web y app instalable)
