@@ -136,9 +136,9 @@
     "viewAccumulation": "View accumulation",
     "noTrend": "No trend",
     "noNitrateData": "No nitrate logs found. Enter NO3 readings to forecast accumulation and water changes.",
-    "nitrateImmediate": "Attention: Nitrate above 20 ppm ({{val}} ppm). Immediate {{pct}}% water change recommended.",
+    "nitrateImmediate": "Warning: Nitrates above {{limit}} ppm ({{val}} ppm). A {{pct}}% water change is recommended right away.",
     "nitrateRising": "Nitrate trending upward (+{{rate}} ppm/week). Water change suggested in {{days}} {{unit}}",
-    "nitrateSafe": "Nitrate levels under control and within safe biosafety threshold (< 20 ppm).",
+    "nitrateSafe": "Nitrate levels under control and within safe biosafety threshold (< {{limit}} ppm).",
     "estimatedDate": "Estimated date:",
     "routineIn14Days": "Routine in 14 days",
     "pendingMeasurements": "Awaiting measurements",
@@ -148,7 +148,8 @@
     "legendHistorical": "Historical Readings",
     "legendProjected": "3-Day Projection",
     "safeBand": "Safe Range ({{min}} - {{max}} {{unit}})",
-    "optimalTarget": "Optimal Target: {{target}} {{unit}}"
+    "optimalTarget": "Optimal Target: {{target}} {{unit}}",
+    "nitrateNeedMore": "Current reading is below {{limit}} ppm. Log at least 3 measurements to project accumulation."
   },
   "quickEntry": {
     "cameraBannerTitle": "Quick Photo Scan",

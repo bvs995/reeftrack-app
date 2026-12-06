@@ -1411,8 +1411,8 @@ export default function DashboardTrends({
               <p className="text-xs sm:text-sm text-slate-200 font-semibold leading-relaxed">
                 {wc?.current_nitrate_ppm === null || wc?.current_nitrate_ppm === undefined ? (
                   t('trends.noNitrateData')
-                ) : wc?.urgency === 'immediate' ? (
-                  t('trends.nitrateImmediate', { val: wc.current_nitrate_ppm, pct: wc.suggested_percentage || 20 })
+                ) : wc?.urgency === 'immediate' || wc.current_nitrate_ppm >= (wc.threshold_ppm ?? 20) ? (
+                  t('trends.nitrateImmediate', { val: wc.current_nitrate_ppm, limit: wc.threshold_ppm ?? 20, pct: wc.suggested_percentage || 25 })
                 ) : wc?.days_until_threshold !== null && wc?.days_until_threshold !== undefined ? (
                   <>
                     {t('trends.nitrateRising', {
@@ -1422,8 +1422,10 @@ export default function DashboardTrends({
                     })}{' '}
                     {wc.suggested_water_change_date ? `(${wc.suggested_water_change_date})` : ''}.
                   </>
+                ) : wc?.urgency === 'insufficient_data' ? (
+                  t('trends.nitrateNeedMore', { val: wc.current_nitrate_ppm, limit: wc.threshold_ppm ?? 20 })
                 ) : (
-                  t('trends.nitrateSafe')
+                  t('trends.nitrateSafe', { limit: wc.threshold_ppm ?? 20 })
                 )}
               </p>
 
