@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import AdminDosingCalculator from './AdminDosingCalculator';
 import {
   fetchAdminUsers,
   updateAdminUser,
@@ -29,7 +30,7 @@ import {
   Lock
 } from 'lucide-react';
 
-export default function AdminDashboard({ onBackToDashboard }) {
+export default function AdminDashboard({ onBackToDashboard, defaultVolume }) {
   const { t, i18n } = useTranslation();
   const { user, isAdmin, loading: authLoading } = useAuth();
 
@@ -304,6 +305,9 @@ export default function AdminDashboard({ onBackToDashboard }) {
           </div>
         </div>
       </div>
+
+      {/* CALCULADORA DE DOSIS (solo admin) */}
+      <AdminDosingCalculator defaultVolume={defaultVolume} />
 
       {/* METRIC KPI CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

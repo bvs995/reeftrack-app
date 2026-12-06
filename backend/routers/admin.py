@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.dosing import DosingRequest, DosingResult, calculate_dose, list_products
 from backend.auth import get_current_user, get_current_admin_user
 from backend.models import (
     User,
@@ -162,3 +163,21 @@ def get_ai_audit_stats_endpoint(
     from backend.services.ai_service import get_ai_audit_statistics
     stats = get_ai_audit_statistics(db, sample_size=100)
     return stats
+
+
+# ==============================================================================
+# Calculadora de dosis según etiqueta (solo administrador, sin IA)
+# ==============================================================================
+
+@router.get("/api/admin/dosing/products", summary="Productos de la calculadora de dosis (Solo Admin)")
+def admin_dosing_products(current_admin: User = Depends(get_current_admin_user)):
+    return list_products()
+
+
+@router.post("/api/admin/dosing/calculate", response_model=DosingResult,
+             summary="Calcular dosis según la etiqueta del producto (Solo Admin)")
+def admin_dosing_calculate(payload: DosingRequest, current_admin: User = Depends(get_current_admin_user)):
+    try:
+        return calculate_dose(payload)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
