@@ -156,22 +156,30 @@ def _update_aquarium_impl(aquarium_id: int, payload: TankUpdateRequest, current_
             detail="Acuario no encontrado o no pertenece a tu cuenta."
         )
 
+    def _val(v):
+        return v.value if hasattr(v, "value") else v
+
+    sent = payload.model_fields_set  # campos que el cliente envió, aunque sea con null
+
+    # Obligatorios: un null no borra el valor.
     if payload.volume_liters is not None:
         tank.volume_liters = payload.volume_liters
     if payload.name is not None:
         tank.name = payload.name.strip()
     if payload.tank_type is not None:
-        tank.tank_type = payload.tank_type.value if hasattr(payload.tank_type, "value") else str(payload.tank_type)
-    if payload.reef_profile is not None:
-        tank.reef_profile = payload.reef_profile.value if hasattr(payload.reef_profile, "value") else str(payload.reef_profile)
-    if payload.dosing_method is not None:
-        tank.dosing_method = payload.dosing_method
-    if payload.lighting_par is not None:
-        tank.lighting_par = payload.lighting_par
-    if payload.flow_profile is not None:
-        tank.flow_profile = payload.flow_profile
-    if payload.notes is not None:
-        tank.notes = payload.notes
+        tank.tank_type = str(_val(payload.tank_type))
+
+    # Opcionales: si el cliente los envía (incluso como null) se guardan tal cual, para poder
+    # limpiarlos. Antes un null se ignoraba y, al pasar de arrecife a agua dulce, quedaban el
+    # perfil marino y el equipo de coral del biotipo anterior.
+    for field in ("reef_profile", "dosing_method", "lighting_par", "flow_profile", "notes"):
+        if field in sent:
+            setattr(tank, field, _val(getattr(payload, field)))
+
+    # Si cambió el biotipo y no se indicó perfil, se deriva para que sean coherentes.
+    if payload.tank_type is not None and "reef_profile" not in sent:
+        marine = {"fish_only", "soft_reef", "lps_reef", "mixed_reef", "sps_reef"}
+        tank.reef_profile = tank.tank_type if tank.tank_type in marine else None
 
     db.commit()
     db.refresh(tank)

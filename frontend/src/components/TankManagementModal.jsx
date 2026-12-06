@@ -70,7 +70,6 @@ export default function TankManagementModal({
       const payload = {
         name: name.trim(),
         tank_type: tankType,
-        type: tankType,
         volume_liters: parseFloat(volumeLiters),
         reef_profile: isMarine ? tankType : null,
         dosing_method: hasCoralEquipment ? (dosingMethod || 'water_changes') : null,
