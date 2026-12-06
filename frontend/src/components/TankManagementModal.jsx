@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Check, Waves } from 'lucide-react';
 import { createTank, updateTank } from '../api';
 import { normalizeProfileKey, AQUARIUM_TYPES } from '../utils/marineProfiles';
+import { tr } from '../i18nUi';
 
 export default function TankManagementModal({
   isOpen,
@@ -60,7 +61,7 @@ export default function TankManagementModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !volumeLiters || parseFloat(volumeLiters) <= 0) {
-      setError('Por favor completa el nombre y un volumen válido en litros.');
+      setError(tr("Por favor completa el nombre y un volumen válido en litros."));
       return;
     }
 
@@ -123,7 +124,7 @@ export default function TankManagementModal({
               <Waves className="w-5 h-5" />
             </div>
             <h3 className="font-extrabold text-white text-base sm:text-lg">
-              {isEditing ? 'Editar Acuario' : 'Crear Nuevo Acuario'}
+              {isEditing ? 'Editar Acuario' : tr("Crear Nuevo Acuario")}
             </h3>
           </div>
           <button
@@ -143,21 +144,21 @@ export default function TankManagementModal({
         <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 overflow-y-auto">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Nombre del Acuario
+              {tr("Nombre del Acuario")}
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Arrecife SPS 250L o Iwagumi Plantado"
+              placeholder={tr("Ej. Arrecife SPS 250L o Iwagumi Plantado")}
               className="w-full min-h-[48px] bg-marine-950 border border-marine-700 focus:border-cyan-400 rounded-xl px-3.5 text-sm text-white focus:outline-none placeholder-slate-500 font-semibold shadow-inner"
             />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-              Tipo de Acuario / Biotipo (6 Ecosistemas)
+              {tr("Tipo de Acuario / Biotipo (6 Ecosistemas)")}
             </label>
 
             {/* Cuadrícula de 6 botones / tarjetas interactivas */}
@@ -225,30 +226,30 @@ export default function TankManagementModal({
             <div className="p-3.5 rounded-2xl bg-cyan-950/30 border border-cyan-500/20 space-y-3">
               <div className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                Parámetros de Equipamiento y Flujo
+                {tr("Parámetros de Equipamiento y Flujo")}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                    Método de Dosificación
+                    {tr("Método de Dosificación")}
                   </label>
                   <select
                     value={dosingMethod}
                     onChange={(e) => setDosingMethod(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-900/90 border border-cyan-500/30 focus:border-cyan-400 rounded-xl px-3 text-xs text-white focus:outline-none font-semibold"
                   >
-                    <option value="water_changes">Cambios de Agua</option>
-                    <option value="manual_dosing">Dosificación Manual</option>
-                    <option value="peristaltic_balling">Balling / Peristálticas</option>
-                    <option value="kalkwasser">Kalkwasser (Agua de Cal)</option>
-                    <option value="calcium_reactor">Reactor de Calcio (CaRx)</option>
+                    <option value="water_changes">{tr("Cambios de Agua")}</option>
+                    <option value="manual_dosing">{tr("Dosificación Manual")}</option>
+                    <option value="peristaltic_balling">{tr("Balling / Peristálticas")}</option>
+                    <option value="kalkwasser">{tr("Kalkwasser (Agua de Cal)")}</option>
+                    <option value="calcium_reactor">{tr("Reactor de Calcio (CaRx)")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                    Iluminación PAR (estimado)
+                    {tr("Iluminación PAR (estimado)")}
                   </label>
                   <input
                     type="number"
@@ -264,16 +265,16 @@ export default function TankManagementModal({
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                  Perfil de Flujo / Circulación
+                  {tr("Perfil de Flujo / Circulación")}
                 </label>
                 <select
                   value={flowProfile}
                   onChange={(e) => setFlowProfile(e.target.value)}
                   className="w-full min-h-[42px] bg-slate-900/90 border border-cyan-500/30 focus:border-cyan-400 rounded-xl px-3 text-xs text-white focus:outline-none font-semibold"
                 >
-                  <option value="low_moderate">Bajo a Moderado</option>
-                  <option value="moderate_indirect">Moderado e Indirecto (Recomendado LPS)</option>
-                  <option value="high_turbulent">Alto, Turbulento y Variable (Recomendado SPS)</option>
+                  <option value="low_moderate">{tr("Bajo a Moderado")}</option>
+                  <option value="moderate_indirect">{tr("Moderado e Indirecto (Recomendado LPS)")}</option>
+                  <option value="high_turbulent">{tr("Alto, Turbulento y Variable (Recomendado SPS)")}</option>
                 </select>
               </div>
             </div>
@@ -281,7 +282,7 @@ export default function TankManagementModal({
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Volumen Neto (Litros de Agua)
+              {tr("Volumen Neto (Litros de Agua)")}
             </label>
             <input
               type="number"
@@ -296,13 +297,13 @@ export default function TankManagementModal({
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Equipamiento / Filtración
+              {tr("Equipamiento / Filtración")}
             </label>
             <textarea
               rows="2"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Skimmer Deltec, Bombas Nero 5, Radion G6, Reactor de Medios..."
+              placeholder={tr("Skimmer Deltec, Bombas Nero 5, Radion G6, Reactor de Medios...")}
               className="w-full bg-marine-950 border border-marine-700 focus:border-cyan-400 rounded-xl p-3 text-xs text-white focus:outline-none placeholder-slate-500 font-medium"
             />
           </div>
@@ -313,7 +314,7 @@ export default function TankManagementModal({
               onClick={onClose}
               className="btn-touch-secondary flex-1 sm:flex-none"
             >
-              Cancelar
+              {tr("Cancelar")}
             </button>
             <button
               type="submit"
@@ -321,7 +322,7 @@ export default function TankManagementModal({
               className="btn-touch-primary flex-1 sm:flex-none"
             >
               <Check className="w-5 h-5 stroke-[3]" />
-              <span>{loading ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Crear Acuario')}</span>
+              <span>{loading ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : tr("Crear Acuario"))}</span>
             </button>
           </div>
         </form>

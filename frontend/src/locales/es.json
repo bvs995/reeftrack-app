@@ -40,7 +40,7 @@
     "notificationsTitle": "Configurar recordatorios de medición",
     "refreshTitle": "Recargar telemetría",
     "login": "Entrar",
-    "dashboard": "Dashboard",
+    "dashboard": "Panel",
     "trends": "Tendencias",
     "water": "Mantenimiento",
     "settings": "Ajustes",
@@ -48,7 +48,8 @@
     "dashboardTab": "Dashboard & Biometría",
     "trendsTab": "Gráficas & Proyección de Consumo",
     "waterTab": "Mantenimiento & Equipo",
-    "settingsTab": "Ajustes & Freemium"
+    "settingsTab": "Ajustes & Freemium",
+    "close": "Cerrar"
   },
   "maintenance": {
     "tabWaterChanges": "Cambios de Agua",
@@ -164,7 +165,7 @@
     "po4Label": "Fosfatos (PO4)",
     "salinityLabel": "Salinidad / Gravedad",
     "testDate": "Fecha y Hora de la Prueba",
-    "notesLabel": "Observaciones / Test Kit",
+    "notesLabel": "Observaciones / Kit de prueba",
     "notesPlaceholder": "Ej. Hanna Checker, Salifert, Tropic Marin...",
     "submitBtn": "Registrar Mediciones",
     "savingBtn": "Guardando Mediciones...",
@@ -297,7 +298,7 @@
     "adminBadge": "MODO ADMINISTRADOR",
     "accessDeniedTitle": "Acceso Restringido",
     "accessDeniedDesc": "Esta sección está reservada exclusivamente para administradores autorizados de AquaReef. Si consideras que deberías tener acceso, solicita la elevación a través del CLI make_admin.py.",
-    "backToDashboard": "Volver al Dashboard",
+    "backToDashboard": "Volver al panel",
     "stats": {
       "totalUsers": "Usuarios Totales",
       "activeUsers": "Cuentas Activas",

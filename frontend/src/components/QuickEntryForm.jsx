@@ -21,6 +21,7 @@ import {
 import { saveMeasurement, fetchMeasurements } from '../api';
 import CameraScannerModal from './CameraScannerModal';
 import { getProfileConfig } from '../utils/marineProfiles';
+import { tr } from '../i18nUi';
 
 export default function QuickEntryForm({
   tank = null,
@@ -473,13 +474,13 @@ export default function QuickEntryForm({
             <Sparkles className="w-5 h-5 text-cyan-400 shrink-0 animate-pulse" />
             <div className="min-w-0">
               <div className="font-extrabold text-white text-xs truncate flex items-center gap-2">
-                <span>{`📝 Borrador Aplicado: ${scannedHighlight.parameter ? scannedHighlight.parameter.replace('_', ' ').toUpperCase() : 'Parámetro'} = ${scannedHighlight.value}`}</span>
+                <span>{`📝 Borrador Aplicado: ${scannedHighlight.parameter ? scannedHighlight.parameter.replace('_', ' ').toUpperCase() : tr("Parámetro")} = ${scannedHighlight.value}`}</span>
                 <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded font-bold">
-                  Borrador Pendiente
+                  {tr("Borrador Pendiente")}
                 </span>
               </div>
               <div className="text-[11px] text-slate-300">
-                {t('quickEntry.detectedDesc') || 'Valor verificado e insertado como borrador.'} Pulsa <strong>"{t('quickEntry.submitBtn') || 'Registrar Medición'}"</strong> abajo para guardarlo definitivamente.
+                {t('quickEntry.detectedDesc') || 'Valor verificado e insertado como borrador.'} Pulsa <strong>"{t('quickEntry.submitBtn') || tr("Registrar Medición")}"</strong> abajo para guardarlo definitivamente.
                 {scannedHighlight.kit_detected && (
                   <span className="text-cyan-300 ml-1.5 font-bold">({scannedHighlight.kit_detected})</span>
                 )}
@@ -490,7 +491,7 @@ export default function QuickEntryForm({
             type="button"
             onClick={() => setScannedHighlight(null)}
             className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-marine-800 transition-colors shrink-0"
-            title={t('common.close') || 'Cerrar'}
+            title={t('common.close') || tr("Cerrar")}
           >
             ✕
           </button>
@@ -524,7 +525,7 @@ export default function QuickEntryForm({
           })}
           {renderParamInput({
             key: 'temperature',
-            label: 'Temperatura',
+            label: tr("Temperatura"),
             unit: '°C',
             step: '0.1',
             min: '15',
@@ -537,7 +538,7 @@ export default function QuickEntryForm({
           })}
           {renderParamInput({
             key: 'ammonia',
-            label: 'Amoníaco (NH3)',
+            label: tr("Amoníaco (NH3)"),
             unit: 'ppm',
             step: '0.01',
             min: '0.0',
@@ -550,7 +551,7 @@ export default function QuickEntryForm({
           })}
           {renderParamInput({
             key: 'nitrite',
-            label: 'Nitrito (NO2)',
+            label: tr("Nitrito (NO2)"),
             unit: 'ppm',
             step: '0.01',
             min: '0.0',
@@ -563,7 +564,7 @@ export default function QuickEntryForm({
           })}
           {renderParamInput({
             key: 'nitrate',
-            label: 'Nitrato (NO3)',
+            label: tr("Nitrato (NO3)"),
             unit: 'ppm',
             step: '0.5',
             min: '0',
@@ -576,7 +577,7 @@ export default function QuickEntryForm({
           })}
           {renderParamInput({
             key: 'gh_dgh',
-            label: 'Dureza General (GH)',
+            label: tr("Dureza General (GH)"),
             unit: 'dGH',
             step: '0.5',
             min: '0',
@@ -597,18 +598,18 @@ export default function QuickEntryForm({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
                 <h4 className="text-xs font-black uppercase tracking-wider text-cyan-300">
-                  1. Básicos & Físicos
+                  {tr("1. Básicos & Físicos")}
                 </h4>
               </div>
               <span className="text-[10px] text-slate-400 font-semibold">
-                Salinidad, Temp, pH, Amoníaco y Nitrito
+                {tr("Salinidad, Temp, pH, Amoníaco y Nitrito")}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {renderParamInput({
                 key: 'salinity',
-                label: 'Salinidad',
+                label: tr("Salinidad"),
                 unit: 'SG',
                 step: '0.001',
                 min: '1.018',
@@ -622,7 +623,7 @@ export default function QuickEntryForm({
 
               {renderParamInput({
                 key: 'temperature',
-                label: 'Temperatura',
+                label: tr("Temperatura"),
                 unit: '°C',
                 step: '0.1',
                 min: '15',
@@ -650,7 +651,7 @@ export default function QuickEntryForm({
 
               {renderParamInput({
                 key: 'ammonia',
-                label: 'Amoníaco (NH3)',
+                label: tr("Amoníaco (NH3)"),
                 unit: 'ppm',
                 step: '0.01',
                 min: '0.00',
@@ -664,7 +665,7 @@ export default function QuickEntryForm({
 
               {renderParamInput({
                 key: 'nitrite',
-                label: 'Nitrito (NO2)',
+                label: tr("Nitrito (NO2)"),
                 unit: 'ppm',
                 step: '0.01',
                 min: '0.00',
@@ -684,18 +685,18 @@ export default function QuickEntryForm({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                 <h4 className="text-xs font-black uppercase tracking-wider text-emerald-300">
-                  2. Macrominerales & Nutrientes
+                  {tr("2. Macrominerales & Nutrientes")}
                 </h4>
               </div>
               <span className="text-[10px] text-slate-400 font-semibold">
-                {visibleFields.calcium !== false ? 'KH, Calcio, Magnesio, Nitratos y Fosfatos' : 'KH, Nitratos y Fosfatos'}
+                {visibleFields.calcium !== false ? 'KH, Calcio, Magnesio, Nitratos y Fosfatos' : tr("KH, Nitratos y Fosfatos")}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {renderParamInput({
                 key: 'kh',
-                label: 'Alcalinidad (KH)',
+                label: tr("Alcalinidad (KH)"),
                 unit: 'dKH',
                 step: '0.1',
                 min: '4.0',
@@ -710,18 +711,18 @@ export default function QuickEntryForm({
                     value={testMethods.kh}
                     onChange={(e) => setTestMethods(prev => ({ ...prev, kh: e.target.value }))}
                     className="text-[10px] bg-slate-950 border border-cyan-500/40 rounded px-1.5 py-0.5 text-cyan-300 font-bold focus:outline-none"
-                    title="Método de test para KH"
+                    title={tr("Método de test para KH")}
                   >
-                    <option value="drop_kit">Gotas</option>
-                    <option value="photometer_ulr">Fotómetro</option>
-                    <option value="icp">Test ICP</option>
+                    <option value="drop_kit">{tr("Gotas")}</option>
+                    <option value="photometer_ulr">{tr("Fotómetro")}</option>
+                    <option value="icp">{tr("Test ICP")}</option>
                   </select>
                 ) : null
               })}
 
               {visibleFields.calcium !== false && profileInfo.targets.calcium && renderParamInput({
                 key: 'calcium',
-                label: 'Calcio (Ca)',
+                label: tr("Calcio (Ca)"),
                 unit: 'ppm',
                 step: '1',
                 min: '200',
@@ -735,7 +736,7 @@ export default function QuickEntryForm({
 
               {visibleFields.magnesium !== false && profileInfo.targets.magnesium && renderParamInput({
                 key: 'magnesium',
-                label: 'Magnesio (Mg)',
+                label: tr("Magnesio (Mg)"),
                 unit: 'ppm',
                 step: '1',
                 min: '800',
@@ -749,7 +750,7 @@ export default function QuickEntryForm({
 
               {renderParamInput({
                 key: 'nitrate',
-                label: 'Nitrato (NO3)',
+                label: tr("Nitrato (NO3)"),
                 unit: 'ppm',
                 step: '0.1',
                 min: '0.0',
@@ -763,7 +764,7 @@ export default function QuickEntryForm({
 
               {renderParamInput({
                 key: 'phosphate',
-                label: 'Fosfato (PO4)',
+                label: tr("Fosfato (PO4)"),
                 unit: 'ppm',
                 step: '0.001',
                 min: '0.000',
@@ -778,11 +779,11 @@ export default function QuickEntryForm({
                     value={testMethods.po4}
                     onChange={(e) => setTestMethods(prev => ({ ...prev, po4: e.target.value }))}
                     className="text-[10px] bg-slate-950 border border-cyan-500/40 rounded px-1.5 py-0.5 text-cyan-300 font-bold focus:outline-none"
-                    title="Método de test para Fosfatos"
+                    title={tr("Método de test para Fosfatos")}
                   >
-                    <option value="drop_kit">Gotas</option>
-                    <option value="photometer_ulr">Fotómetro ULR</option>
-                    <option value="icp">Test ICP</option>
+                    <option value="drop_kit">{tr("Gotas")}</option>
+                    <option value="photometer_ulr">{tr("Fotómetro ULR")}</option>
+                    <option value="icp">{tr("Test ICP")}</option>
                   </select>
                 ) : null
               })}
@@ -803,18 +804,18 @@ export default function QuickEntryForm({
                 </div>
                 <div>
                   <div className="text-xs font-black uppercase tracking-wider text-cyan-300 flex items-center gap-2">
-                    <span>3. Elementos Traza / Oligoelementos</span>
+                    <span>{tr("3. Elementos Traza / Oligoelementos")}</span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                      Opcional (LPS / SPS)
+                      {tr("Opcional (LPS / SPS)")}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    Potasio (K), Estroncio (Sr), Yodo (I) y Hierro (Fe)
+                    {tr("Potasio (K), Estroncio (Sr), Yodo (I) y Hierro (Fe)")}
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-cyan-400">
-                <span className="text-xs font-bold">{showTraceElements ? 'Ocultar' : 'Desplegar'}</span>
+                <span className="text-xs font-bold">{showTraceElements ? 'Ocultar' : tr("Desplegar")}</span>
                 {showTraceElements ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </div>
             </button>
@@ -823,7 +824,7 @@ export default function QuickEntryForm({
               <div className="p-4 border-t border-cyan-500/20 bg-slate-900/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {renderParamInput({
                   key: 'trace_k',
-                  label: 'Potasio (K)',
+                  label: tr("Potasio (K)"),
                   unit: 'ppm',
                   step: '1',
                   min: '200',
@@ -837,7 +838,7 @@ export default function QuickEntryForm({
 
                 {renderParamInput({
                   key: 'trace_sr',
-                  label: 'Estroncio (Sr)',
+                  label: tr("Estroncio (Sr)"),
                   unit: 'ppm',
                   step: '0.1',
                   min: '0.0',
@@ -851,7 +852,7 @@ export default function QuickEntryForm({
 
                 {renderParamInput({
                   key: 'trace_i',
-                  label: 'Yodo (I)',
+                  label: tr("Yodo (I)"),
                   unit: 'ppm',
                   step: '0.01',
                   min: '0.00',
@@ -865,7 +866,7 @@ export default function QuickEntryForm({
 
                 {renderParamInput({
                   key: 'trace_fe',
-                  label: 'Hierro (Fe)',
+                  label: tr("Hierro (Fe)"),
                   unit: 'ppm',
                   step: '0.001',
                   min: '0.000',
@@ -889,7 +890,7 @@ export default function QuickEntryForm({
           <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
           <div className="flex-1 min-w-0">
             <label className="block text-[10px] font-bold uppercase text-slate-400">
-              {t('quickEntry.testDate') || 'Fecha y Hora'}
+              {t('quickEntry.testDate') || tr("Fecha y Hora")}
             </label>
             <input
               type="datetime-local"
@@ -925,7 +926,7 @@ export default function QuickEntryForm({
             onClick={onCancel}
             className="btn-touch-secondary flex-1 sm:flex-none"
           >
-            {t('common.cancel') || 'Cancelar'}
+            {t('common.cancel') || tr("Cancelar")}
           </button>
         )}
 
@@ -946,12 +947,12 @@ export default function QuickEntryForm({
           ) : loading ? (
             <>
               <div className="w-5 h-5 border-2 border-marine-950 border-t-transparent rounded-full animate-spin" />
-              <span>{t('quickEntry.savingBtn') || 'Guardando...'}</span>
+              <span>{t('quickEntry.savingBtn') || tr("Guardando...")}</span>
             </>
           ) : (
             <>
               <Check className="w-6 h-6 stroke-[3]" />
-              <span>{t('quickEntry.submitBtn') || 'Registrar Medición'}</span>
+              <span>{t('quickEntry.submitBtn') || tr("Registrar Medición")}</span>
             </>
           )}
         </button>

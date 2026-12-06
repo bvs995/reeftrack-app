@@ -23,6 +23,7 @@ import {
 import QuickEntryForm from './QuickEntryForm';
 import { updateAquariumVolume, fetchMaintenanceTasks, completeMaintenanceTask } from '../api';
 import { getProfileConfig, AQUARIUM_TYPES } from '../utils/marineProfiles';
+import { tr } from '../i18nUi';
 
 export default function Dashboard({
   analytics,
@@ -211,7 +212,7 @@ export default function Dashboard({
                 onClick={() => handleQuickCompleteTask(overdueTasks[0].id)}
                 className="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition active:scale-95 disabled:opacity-50 cursor-pointer"
               >
-                {completingTaskId === overdueTasks[0].id ? 'Guardando...' : '✓ Listo hoy'}
+                {completingTaskId === overdueTasks[0].id ? 'Guardando...' : tr("✓ Listo hoy")}
               </button>
             )}
             <button
@@ -222,7 +223,7 @@ export default function Dashboard({
               }}
               className="px-3.5 py-2 rounded-xl bg-coral-500/20 hover:bg-coral-500/30 text-coral-300 border border-coral-500/40 text-xs font-bold transition active:scale-95 whitespace-nowrap cursor-pointer"
             >
-              Ir a Mantenimiento →
+              {tr("Ir a Mantenimiento →")}
             </button>
           </div>
         </div>
@@ -261,11 +262,11 @@ export default function Dashboard({
                     }
                   }
                 }}
-                title="Editar Acuario / Litraje"
+                title={tr("Editar Acuario / Litraje")}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition active:scale-95 shadow-sm"
               >
                 <Pencil className="w-3.5 h-3.5" />
-                <span>Editar Acuario / Litraje</span>
+                <span>{tr("Editar Acuario / Litraje")}</span>
               </button>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
@@ -305,7 +306,7 @@ export default function Dashboard({
               }}
               className="flex-1 bg-slate-800 border border-slate-700 rounded-2xl p-4 flex items-center justify-center text-sm font-semibold text-white hover:bg-slate-700 transition-colors active:scale-95 cursor-pointer"
             >
-              <span className="mr-2">⎚</span> {showInlineForm ? t('common.close') : 'Registrar Medición'}
+              <span className="mr-2">⎚</span> {showInlineForm ? t('common.close') : tr("Registrar Medición")}
             </button>
             <button
               type="button"
@@ -315,7 +316,7 @@ export default function Dashboard({
               }}
               className="flex-1 bg-cyan-400 text-slate-900 rounded-2xl p-4 flex items-center justify-center font-bold shadow-lg shadow-cyan-500/30 hover:bg-cyan-300 transition-colors active:scale-95 cursor-pointer"
             >
-              + Registrar Test Rápido
+              {tr("+ Registrar Test Rápido")}
             </button>
           </div>
           
@@ -328,7 +329,7 @@ export default function Dashboard({
             }}
             className="w-full bg-blue-900/30 border border-blue-500/50 text-blue-400 rounded-2xl p-4 flex items-center justify-center font-semibold hover:bg-blue-900/50 transition-colors active:scale-95 cursor-pointer"
           >
-            <span className="mr-2">💧</span> Registrar Cambio de Agua
+            <span className="mr-2">💧</span> {tr("Registrar Cambio de Agua")}
           </button>
 
         </div>
@@ -561,7 +562,7 @@ function ParameterCard({ param, onQuickLog, onViewTrend }) {
         {/* Header con Nombre y Estado */}
         <div className="flex items-center justify-between gap-2">
           <span className="font-extrabold text-sm sm:text-base text-slate-100 tracking-tight">
-            {param.parameter_name}
+            {tr(param.parameter_name)}
           </span>
           <span
             className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
@@ -631,8 +632,8 @@ function ParameterCard({ param, onQuickLog, onViewTrend }) {
         <button
           onClick={onQuickLog}
           className="min-h-[44px] min-w-[56px] px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-marine-950 font-black flex items-center justify-center shadow-neon-cyan active:scale-90 transition"
-          title={`Registrar ${param.parameter_name}`}
-          aria-label={`Registrar ${param.parameter_name}`}
+          title={`${tr('Registrar')} ${tr(param.parameter_name)}`}
+          aria-label={`${tr('Registrar')} ${tr(param.parameter_name)}`}
         >
           <Plus className="w-5 h-5 stroke-[3]" />
         </button>

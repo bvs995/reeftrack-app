@@ -11,6 +11,7 @@ import {
   Maximize2
 } from 'lucide-react';
 import { scanMeasurement } from '../api';
+import { tr } from '../i18nUi';
 
 export default function CameraScannerModal({
   isOpen,
@@ -56,7 +57,7 @@ export default function CameraScannerModal({
     stopCamera();
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('La API de cámara (getUserMedia) no está soportada en este navegador o entorno.');
+        throw new Error(tr("La API de cámara (getUserMedia) no está soportada en este navegador o entorno."));
       }
 
       const constraints = {
@@ -242,12 +243,12 @@ export default function CameraScannerModal({
             </div>
             <div>
               <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                Escaneo Visual con IA
+                {tr("Escaneo Visual con IA")}
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                   Hanna / Salifert
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400">Encuadra la pantalla o vial de tu test</p>
+              <p className="text-[11px] text-slate-400">{tr("Encuadra la pantalla o vial de tu test")}</p>
             </div>
           </div>
           <button
@@ -272,7 +273,7 @@ export default function CameraScannerModal({
           ) : (
             <img
               src={capturedImage}
-              alt="Test Capturado"
+              alt={tr("Test Capturado")}
               className="absolute inset-0 w-full h-full object-contain bg-marine-950"
             />
           )}
@@ -297,7 +298,7 @@ export default function CameraScannerModal({
 
               {/* Instrucción visual flotante */}
               <div className="mt-4 px-3.5 py-1.5 rounded-full bg-marine-950/80 backdrop-blur-md border border-cyan-500/30 text-[11px] font-semibold text-cyan-200 text-center shadow-lg">
-                Centra la pantalla digital de tu Hanna Checker o escala Salifert
+                {tr("Centra la pantalla digital de tu Hanna Checker o escala Salifert")}
               </div>
             </div>
           )}
@@ -310,10 +311,10 @@ export default function CameraScannerModal({
                 <div className="absolute inset-0 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
               </div>
               <h4 className="text-base font-extrabold text-white mb-1">
-                Analizando con Modelo de Visión...
+                {tr("Analizando con Modelo de Visión...")}
               </h4>
               <p className="text-xs text-slate-300 max-w-xs">
-                Extrayendo parámetros químicos y valor numérico de tu test.
+                {tr("Extrayendo parámetros químicos y valor numérico de tu test.")}
               </p>
             </div>
           )}
@@ -327,7 +328,7 @@ export default function CameraScannerModal({
 
               <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2">
                 <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  📝 Borrador IA (Sin Guardar)
+                  {tr("📝 Borrador IA (Sin Guardar)")}
                 </span>
                 {analysisResult.remaining_scans_today !== null && analysisResult.remaining_scans_today !== undefined && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -355,7 +356,7 @@ export default function CameraScannerModal({
                   />
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Confirma o ajusta la lectura antes de aplicarla
+                  {tr("Confirma o ajusta la lectura antes de aplicarla")}
                 </p>
               </div>
 
@@ -375,7 +376,7 @@ export default function CameraScannerModal({
           {cameraError && !analyzing && (
             <div className="absolute inset-0 bg-marine-950/95 flex flex-col items-center justify-center p-6 text-center z-30">
               <AlertCircle className="w-12 h-12 text-coral-400 mb-3" />
-              <h4 className="text-sm font-bold text-white mb-1">Cámara no disponible</h4>
+              <h4 className="text-sm font-bold text-white mb-1">{tr("Cámara no disponible")}</h4>
               <p className="text-xs text-slate-400 max-w-xs mb-4">{cameraError}</p>
               <button
                 type="button"
@@ -383,7 +384,7 @@ export default function CameraScannerModal({
                 className="btn-touch py-2.5 px-4 bg-cyan-500 text-marine-950 text-xs font-black flex items-center gap-2 rounded-xl"
               >
                 <Upload className="w-4 h-4" />
-                <span>Subir Foto desde Galería</span>
+                <span>{tr("Subir Foto desde Galería")}</span>
               </button>
             </div>
           )}
@@ -411,7 +412,7 @@ export default function CameraScannerModal({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="w-11 h-11 rounded-2xl bg-marine-800 hover:bg-marine-700 text-slate-300 flex items-center justify-center transition-colors"
-                title="Subir imagen"
+                title={tr("Subir imagen")}
               >
                 <Upload className="w-5 h-5" />
               </button>
@@ -433,7 +434,7 @@ export default function CameraScannerModal({
                 type="button"
                 onClick={toggleFacingMode}
                 className="w-11 h-11 rounded-2xl bg-marine-800 hover:bg-marine-700 text-slate-300 flex items-center justify-center transition-colors"
-                title="Cambiar cámara"
+                title={tr("Cambiar cámara")}
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
@@ -447,7 +448,7 @@ export default function CameraScannerModal({
                 className="btn-touch-secondary flex-1 py-3 text-xs font-bold flex items-center justify-center gap-2 rounded-xl"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>Repetir Foto</span>
+                <span>{tr("Repetir Foto")}</span>
               </button>
               {analysisResult && analysisResult.success && analysisResult.value !== null ? (
                 <button
@@ -457,7 +458,7 @@ export default function CameraScannerModal({
                   className="btn-touch flex-1 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-marine-950 text-xs font-black flex items-center justify-center gap-2 rounded-xl shadow-neon-cyan active:scale-95 transition-transform"
                 >
                   <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                  <span>Confirmar Borrador</span>
+                  <span>{tr("Confirmar Borrador")}</span>
                 </button>
               ) : analysisResult && !analysisResult.success ? (
                 <button
@@ -467,7 +468,7 @@ export default function CameraScannerModal({
                   className="btn-touch flex-1 py-3 bg-cyan-500 text-marine-950 text-xs font-extrabold flex items-center justify-center gap-2 rounded-xl"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Reintentar Análisis</span>
+                  <span>{tr("Reintentar Análisis")}</span>
                 </button>
               ) : null}
             </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mail, Send, AlertCircle, CheckCircle2, RefreshCw, Settings, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18nUi';
 
 export default function UnverifiedAccountView({ onOpenSettings }) {
   const { t } = useTranslation();
@@ -54,7 +55,7 @@ export default function UnverifiedAccountView({ onOpenSettings }) {
         </h1>
 
         <p className="text-sm text-slate-300 text-center max-w-lg mx-auto mb-6">
-          Para acceder a la telemetría, predicciones anti-colapso y registro de parámetros de tus acuarios, confirma el enlace que enviamos a:
+          {tr("Para acceder a la telemetría, predicciones anti-colapso y registro de parámetros de tus acuarios, confirma el enlace que enviamos a:")}
         </p>
 
         {/* Correo y Estado */}
@@ -122,30 +123,30 @@ export default function UnverifiedAccountView({ onOpenSettings }) {
             type="button"
             onClick={() => logout()}
             className="px-4 py-3 rounded-2xl bg-marine-950/60 border border-marine-800 text-slate-400 hover:text-rose-300 hover:border-rose-500/40 active:scale-95 font-bold text-sm transition flex items-center justify-center gap-1.5"
-            title="Cerrar sesión"
+            title={tr("Cerrar sesión")}
           >
             <LogOut className="w-4 h-4" />
-            <span className="sm:hidden">Cerrar sesión</span>
+            <span className="sm:hidden">{tr("Cerrar sesión")}</span>
           </button>
         </div>
 
         {/* Guía en 3 Pasos */}
         <div className="border-t border-marine-800/80 pt-6">
           <p className="text-xs font-black uppercase text-slate-400 tracking-wider mb-4 text-center">
-            ¿Cómo activar tu cuenta?
+            {tr("¿Cómo activar tu cuenta?")}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
             <div className="bg-marine-950/60 border border-marine-800/80 rounded-2xl p-3.5">
-              <span className="text-cyan-400 font-black text-xs block mb-1">Paso 1</span>
-              <p className="text-xs text-slate-300 font-medium">Revisa tu bandeja de entrada o spam.</p>
+              <span className="text-cyan-400 font-black text-xs block mb-1">{tr("Paso 1")}</span>
+              <p className="text-xs text-slate-300 font-medium">{tr("Revisa tu bandeja de entrada o spam.")}</p>
             </div>
             <div className="bg-marine-950/60 border border-marine-800/80 rounded-2xl p-3.5">
-              <span className="text-cyan-400 font-black text-xs block mb-1">Paso 2</span>
+              <span className="text-cyan-400 font-black text-xs block mb-1">{tr("Paso 2")}</span>
               <p className="text-xs text-slate-300 font-medium">Abre el enlace &quot;Verificar mi correo&quot;.</p>
             </div>
             <div className="bg-marine-950/60 border border-marine-800/80 rounded-2xl p-3.5">
-              <span className="text-cyan-400 font-black text-xs block mb-1">Paso 3</span>
-              <p className="text-xs text-slate-300 font-medium">Tus telemetrías se activarán al instante.</p>
+              <span className="text-cyan-400 font-black text-xs block mb-1">{tr("Paso 3")}</span>
+              <p className="text-xs text-slate-300 font-medium">{tr("Tus telemetrías se activarán al instante.")}</p>
             </div>
           </div>
         </div>

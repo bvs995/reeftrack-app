@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home, ShieldAlert } from 'lucide-react';
 import { buildReportMailto } from '../utils/reportProblem';
+import { tr } from '../i18nUi';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -40,10 +41,10 @@ export default class ErrorBoundary extends React.Component {
 
             <div className="space-y-1">
               <h3 className="text-lg font-black text-white tracking-tight">
-                Se detectó un problema en este módulo
+                {tr("Se detectó un problema en este módulo")}
               </h3>
               <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
-                Ocurrió un error inesperado al renderizar los datos. Tu base de datos y mediciones están seguras.
+                {tr("Ocurrió un error inesperado al renderizar los datos. Tu base de datos y mediciones están seguras.")}
               </p>
             </div>
 
@@ -51,7 +52,7 @@ export default class ErrorBoundary extends React.Component {
             {this.state.error && (
               <details className="text-left bg-marine-900/80 rounded-2xl p-3 border border-marine-800 text-[11px] font-mono text-rose-300">
                 <summary className="cursor-pointer text-slate-400 hover:text-white font-sans font-bold select-none">
-                  Ver detalle técnico
+                  {tr("Ver detalle técnico")}
                 </summary>
                 <div className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-[10px] text-slate-300">
                   {String(this.state.error?.message || this.state.error)}
@@ -67,7 +68,7 @@ export default class ErrorBoundary extends React.Component {
                 className="btn-touch-secondary w-full sm:w-auto py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>Reintentar Módulo</span>
+                <span>{tr("Reintentar Módulo")}</span>
               </button>
 
               <button
@@ -76,7 +77,7 @@ export default class ErrorBoundary extends React.Component {
                 className="btn-touch w-full sm:w-auto py-2.5 px-4 bg-gradient-to-r from-cyan-500 to-emerald-400 text-marine-950 text-xs font-black rounded-xl shadow-neon-cyan flex items-center justify-center gap-2"
               >
                 <Home className="w-4 h-4" />
-                <span>Recargar Aplicación</span>
+                <span>{tr("Recargar Aplicación")}</span>
               </button>
             </div>
 
@@ -84,7 +85,7 @@ export default class ErrorBoundary extends React.Component {
               href={buildReportMailto({ error: this.state.error })}
               className="inline-block text-xs font-semibold text-cyan-400 hover:text-cyan-300 underline underline-offset-2"
             >
-              Reportar este error
+              {tr("Reportar este error")}
             </a>
           </div>
         </div>

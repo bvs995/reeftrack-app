@@ -48,7 +48,8 @@
     "dashboardTab": "Dashboard & Biometrics",
     "trendsTab": "Trends & Consumption Projection",
     "waterTab": "Maintenance & Equipment",
-    "settingsTab": "Settings & Freemium"
+    "settingsTab": "Settings & Freemium",
+    "close": "Close"
   },
   "maintenance": {
     "tabWaterChanges": "Water Changes",

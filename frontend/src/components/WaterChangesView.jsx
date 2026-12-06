@@ -15,6 +15,7 @@ import {
 import { fetchWaterChanges, recordWaterChange, fetchMaintenanceTasks } from '../api';
 import EquipmentMaintenanceView from './EquipmentMaintenanceView';
 import { getProfileConfig } from '../utils/marineProfiles';
+import { tr } from '../i18nUi';
 
 export default function WaterChangesView({
   tank,
@@ -131,7 +132,7 @@ export default function WaterChangesView({
       loadTasks();
       if (onWaterChangeLogged) onWaterChangeLogged();
     } catch (err) {
-      alert('Error al registrar cambio de agua');
+      alert(tr("Error al registrar cambio de agua"));
     } finally {
       setSubmitting(false);
     }
@@ -156,7 +157,7 @@ export default function WaterChangesView({
           }`}
         >
           <Droplets className="w-4 h-4" />
-          <span>Cambios de Agua</span>
+          <span>{tr("Cambios de Agua")}</span>
         </button>
         <button
           type="button"
@@ -171,7 +172,7 @@ export default function WaterChangesView({
           }`}
         >
           <Wrench className="w-4 h-4" />
-          <span>Equipo & Limpieza</span>
+          <span>{tr("Equipo & Limpieza")}</span>
           {maintenanceTasks.some(t => t.status === 'overdue') && (
             <span className="w-2 h-2 rounded-full bg-coral-500 animate-pulse" />
           )}
@@ -193,13 +194,13 @@ export default function WaterChangesView({
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <span className="text-xs font-black uppercase tracking-wider text-cyan-400">
-              Módulo Predictivo de Regeneración Acuática
+              {tr("Módulo Predictivo de Regeneración Acuática")}
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Control de Cambios de Agua & Dilución
+              {tr("Control de Cambios de Agua & Dilución")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-medium">
-              Calcula con precisión nanométrica el volumen para exportar desechos orgánicos acumulados y reponer oligoelementos consumidos.
+              {tr("Calcula con precisión nanométrica el volumen para exportar desechos orgánicos acumulados y reponer oligoelementos consumidos.")}
             </p>
           </div>
 
@@ -211,7 +212,7 @@ export default function WaterChangesView({
             className="btn-touch-primary whitespace-nowrap w-full sm:w-auto"
           >
             <Plus className="w-5 h-5 stroke-[3]" />
-            <span>Registrar Nuevo Cambio</span>
+            <span>{tr("Registrar Nuevo Cambio")}</span>
           </button>
         </div>
 
@@ -221,9 +222,9 @@ export default function WaterChangesView({
             <div className="flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-extrabold text-white text-sm">Próximo Cambio Sugerido: </span>
+                <span className="font-extrabold text-white text-sm">{tr("Próximo Cambio Sugerido:")} </span>
                 <span className="text-cyan-300 font-extrabold">{wcPrediction.suggested_date} </span>
-                <span className="text-slate-300">({wcPrediction.recommended_percentage}% del volumen, aprox {wcPrediction.recommended_liters} Litros).</span>
+                <span className="text-slate-300">({wcPrediction.recommended_percentage}% {tr('del volumen, aprox')} {wcPrediction.recommended_liters} {tr('Litros')}).</span>
                 <p className="text-xs text-slate-400 mt-1">{wcPrediction.reason}</p>
               </div>
             </div>
@@ -240,7 +241,7 @@ export default function WaterChangesView({
                 <Sliders className="w-5 h-5" />
               </div>
               <h2 className="text-base sm:text-lg font-black text-white">
-                Simulador Dinámico de Dilución
+                {tr("Simulador Dinámico de Dilución")}
               </h2>
             </div>
             <span className="text-xs font-bold text-slate-400 bg-marine-950 px-3 py-1.5 rounded-xl border border-marine-800">
@@ -249,13 +250,13 @@ export default function WaterChangesView({
           </div>
 
           <p className="text-xs sm:text-sm text-slate-300 font-medium">
-            Mueve el deslizador táctil para calcular la dilución instantánea de Nitratos ($NO_3$) y Fosfatos ($PO_4$) con agua pura de ósmosis (RO/DI).
+            {tr("Mueve el deslizador táctil para calcular la dilución instantánea de Nitratos ($NO_3$) y Fosfatos ($PO_4$) con agua pura de ósmosis (RO/DI).")}
           </p>
 
           {/* Control deslizador táctil grande */}
           <div className="bg-marine-950/90 p-5 rounded-2xl border border-marine-800 space-y-4">
             <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold">
-              <span className="text-slate-300">Porcentaje de Renovación</span>
+              <span className="text-slate-300">{tr("Porcentaje de Renovación")}</span>
               <span className="text-2xl font-black text-cyan-400 drop-shadow-[0_0_10px_rgba(6,182,212,0.6)]">
                 {simPct}%
               </span>
@@ -299,13 +300,13 @@ export default function WaterChangesView({
           {/* Resultados Numéricos Grandes */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-marine-950/80 p-4 rounded-2xl border border-marine-800 text-center">
-              <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">Volumen a Cambiar</span>
+              <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">{tr("Volumen a Cambiar")}</span>
               <span className="text-2xl font-black text-white">{simLiters}</span>
-              <span className="text-xs text-cyan-400 ml-1 font-bold">Litros</span>
+              <span className="text-xs text-cyan-400 ml-1 font-bold">{tr("Litros")}</span>
             </div>
 
             <div className="bg-marine-950/80 p-4 rounded-2xl border border-marine-800 text-center">
-              <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">Nitrato Post-Cambio</span>
+              <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">{tr("Nitrato Post-Cambio")}</span>
               <div className="flex items-center justify-center gap-1.5">
                 <span className="text-sm line-through text-slate-500 font-bold">{currentNO3}</span>
                 <span className="text-2xl font-black text-emerald-400">{expectedNO3AfterChange}</span>
@@ -315,15 +316,15 @@ export default function WaterChangesView({
 
             {isReef ? (
               <div className="bg-marine-950/80 p-4 rounded-2xl border border-marine-800 text-center">
-                <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">Sal Sintética Estimada</span>
+                <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">{tr("Sal Sintética Estimada")}</span>
                 <span className="text-2xl font-black text-cyan-400">{saltNeededKg}</span>
-                <span className="text-xs text-slate-400 ml-1 font-bold">kg (~35 ppt)</span>
+                <span className="text-xs text-slate-400 ml-1 font-bold">{tr("kg (~35 ppt)")}</span>
               </div>
             ) : (
               <div className="bg-marine-950/80 p-4 rounded-2xl border border-marine-800 text-center">
-                <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">Dilución de Compuestos</span>
+                <span className="block text-[11px] text-slate-400 font-black uppercase mb-1">{tr("Dilución de Compuestos")}</span>
                 <span className="text-2xl font-black text-emerald-400">-{simPct}%</span>
-                <span className="text-xs text-slate-400 ml-1 font-bold">residuos</span>
+                <span className="text-xs text-slate-400 ml-1 font-bold">{tr("residuos")}</span>
               </div>
             )}
           </div>
@@ -334,33 +335,33 @@ export default function WaterChangesView({
           <div className="space-y-3">
             <h3 className="text-sm font-black text-white flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              Buenas Prácticas del Acuarista
+              {tr("Buenas Prácticas del Acuarista")}
             </h3>
             <ul className="text-xs text-slate-300 space-y-3 font-medium">
               <li className="flex items-start gap-2">
                 <span className="text-cyan-400 font-black text-base">•</span>
-                <span><strong>Equilibrio Térmico:</strong> Ajusta el calentador del agua nueva a ±0.5°C del acuario antes de introducirla.</span>
+                <span><strong>{tr("Equilibrio Térmico:")}</strong> {tr("Ajusta el calentador del agua nueva a ±0.5°C del acuario antes de introducirla.")}</span>
               </li>
               {isReef ? (
                 <>
                   <li className="flex items-start gap-2">
                     <span className="text-cyan-400 font-black text-base">•</span>
-                    <span><strong>Salinidad exacta (1.025):</strong> Usa refractómetro calibrado a 20-25°C para evitar choques osmóticos en acroporas.</span>
+                    <span><strong>{tr("Salinidad exacta (1.025):")}</strong> {tr("Usa refractómetro calibrado a 20-25°C para evitar choques osmóticos en acroporas.")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-cyan-400 font-black text-base">•</span>
-                    <span><strong>Mezcla de la sal:</strong> Oxigena la sal durante 2-3 horas con bomba de flujo para estabilizar el pH.</span>
+                    <span><strong>{tr("Mezcla de la sal:")}</strong> {tr("Oxigena la sal durante 2-3 horas con bomba de flujo para estabilizar el pH.")}</span>
                   </li>
                 </>
               ) : (
                 <>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-400 font-black text-base">•</span>
-                    <span><strong>Remineralización RO/DI:</strong> Reponer sales GH (Ca/Mg) y buffer KH para evitar desmineralización de camarones y plantas.</span>
+                    <span><strong>{tr("Remineralización RO/DI:")}</strong> {tr("Reponer sales GH (Ca/Mg) y buffer KH para evitar desmineralización de camarones y plantas.")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-400 font-black text-base">•</span>
-                    <span><strong>Anticloro:</strong> Neutralizar cloros y cloraminas de inmediato si se utiliza agua de red.</span>
+                    <span><strong>{tr("Anticloro:")}</strong> {tr("Neutralizar cloros y cloraminas de inmediato si se utiliza agua de red.")}</span>
                   </li>
                 </>
               )}
@@ -368,7 +369,7 @@ export default function WaterChangesView({
           </div>
 
           <div className="p-3.5 rounded-2xl bg-marine-950/90 border border-marine-800 text-[11px] text-slate-400 font-medium">
-            💡 Consejo: Cambios regulares pequeños (10-15% cada semana) aportan una estabilidad infinitamente superior frente a cambios drásticos del 50%.
+            {tr("💡 Consejo: Cambios regulares pequeños (10-15% cada semana) aportan una estabilidad infinitamente superior frente a cambios drásticos del 50%.")}
           </div>
         </div>
       </div>
@@ -377,7 +378,7 @@ export default function WaterChangesView({
       <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-marine-700/80 space-y-4 shadow-2xl">
         <h3 className="text-sm font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
           <Calendar className="w-4 h-4 text-cyan-400" />
-          Historial Registrado ({history.length})
+          {tr('Historial Registrado')} ({history.length})
         </h3>
 
         {history.length > 0 ? (
@@ -385,10 +386,10 @@ export default function WaterChangesView({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-marine-800 text-slate-400 font-bold">
-                  <th className="py-3 px-3">Fecha</th>
-                  <th className="py-3 px-3">Volumen</th>
-                  <th className="py-3 px-3">Porcentaje</th>
-                  <th className="py-3 px-3">Sal / Tratamiento y Observaciones</th>
+                  <th className="py-3 px-3">{tr("Fecha")}</th>
+                  <th className="py-3 px-3">{tr("Volumen")}</th>
+                  <th className="py-3 px-3">{tr("Porcentaje")}</th>
+                  <th className="py-3 px-3">{tr("Sal / Tratamiento y Observaciones")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-marine-800/80">
@@ -403,7 +404,7 @@ export default function WaterChangesView({
                         </span>
                       </td>
                       <td className="py-3 px-3 font-black text-white whitespace-nowrap text-sm">
-                        {wc.volume_liters} Litros
+                        {wc.volume_liters} {tr("Litros")}
                       </td>
                       <td className="py-3 px-3">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
@@ -421,7 +422,7 @@ export default function WaterChangesView({
           </div>
         ) : (
           <p className="text-xs text-slate-400 py-6 text-center font-medium">
-            No se han registrado cambios de agua aún.
+            {tr("No se han registrado cambios de agua aún.")}
           </p>
         )}
       </div>
@@ -437,7 +438,7 @@ export default function WaterChangesView({
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center border border-cyan-500/30">
                   <Droplets className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-white text-base">Registrar Cambio de Agua</h3>
+                <h3 className="font-extrabold text-white text-base">{tr("Registrar Cambio de Agua")}</h3>
               </div>
               <button
                 onClick={() => setShowLogModal(false)}
@@ -451,7 +452,7 @@ export default function WaterChangesView({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                    Litros Cambiados
+                    {tr("Litros Cambiados")}
                   </label>
                   <input
                     type="number"
@@ -465,7 +466,7 @@ export default function WaterChangesView({
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                    Porcentaje (%)
+                    {tr("Porcentaje (%)")}
                   </label>
                   <input
                     type="number"
@@ -480,7 +481,7 @@ export default function WaterChangesView({
 
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                  Fecha y Hora
+                  {tr("Fecha y Hora")}
                 </label>
                 <input
                   type="datetime-local"
@@ -496,9 +497,9 @@ export default function WaterChangesView({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-cyan-300 flex items-center gap-1.5 uppercase tracking-wider">
                       <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      ¿Aprovechaste para hacer algo más?
+                      {tr("¿Aprovechaste para hacer algo más?")}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-bold">Opcional</span>
+                    <span className="text-[10px] text-slate-400 font-bold">{tr("Opcional")}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
                     {maintenanceTasks.slice(0, 6).map((task) => {
@@ -533,13 +534,13 @@ export default function WaterChangesView({
 
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">
-                  Notas (Sal sintética, acondicionador, sifonado)
+                  {tr("Notas (Sal sintética, acondicionador, sifonado)")}
                 </label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ej. Sal Tropic Marin Pro-Reef 1.025, aspirado de detritos"
+                  placeholder={tr("Ej. Sal Tropic Marin Pro-Reef 1.025, aspirado de detritos")}
                   className="w-full min-h-[46px] bg-marine-950 border border-marine-700 rounded-xl px-3 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none font-medium"
                 />
               </div>
@@ -550,14 +551,14 @@ export default function WaterChangesView({
                   onClick={() => setShowLogModal(false)}
                   className="btn-touch-secondary flex-1 sm:flex-none"
                 >
-                  Cancelar
+                  {tr("Cancelar")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="btn-touch-primary flex-1 sm:flex-none"
                 >
-                  {submitting ? 'Guardando...' : 'Guardar Cambio'}
+                  {submitting ? 'Guardando...' : tr("Guardar Cambio")}
                 </button>
               </div>
             </form>

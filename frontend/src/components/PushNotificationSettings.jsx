@@ -22,6 +22,7 @@ import {
   savePreferencesOnServer,
   sendTestNotificationToServer
 } from '../utils/webPush';
+import { tr } from '../i18nUi';
 
 export default function PushNotificationSettings({ compact = false }) {
   const { t, i18n } = useTranslation();
@@ -135,7 +136,7 @@ export default function PushNotificationSettings({ compact = false }) {
     if (!pushState.isSubscribed) {
       setFeedback({
         type: 'error',
-        text: 'Primero debes activar las notificaciones en este dispositivo.'
+        text: tr("Primero debes activar las notificaciones en este dispositivo.")
       });
       return;
     }
@@ -263,7 +264,7 @@ export default function PushNotificationSettings({ compact = false }) {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Procesando...</span>
+              <span>{tr("Procesando...")}</span>
             </>
           ) : pushState.isSubscribed ? (
             <>

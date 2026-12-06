@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import QuickEntryForm from './QuickEntryForm';
 import { recordMeasurement } from '../api';
+import { tr } from '../i18nUi';
 
 export default function QuickLogModal({
   isOpen,
@@ -91,7 +92,7 @@ export default function QuickLogModal({
   const handleSubmitSingle = async (e) => {
     if (e) e.preventDefault();
     if (value === '' || value === '.' || value === '-' || isNaN(parseFloat(value))) {
-      setError('Escribe el valor medido (puedes escribir 0 si el resultado fue cero).');
+      setError(tr("Escribe el valor medido (puedes escribir 0 si el resultado fue cero)."));
       return;
     }
 
@@ -167,7 +168,7 @@ export default function QuickLogModal({
             </div>
             <div>
               <h3 className="font-extrabold text-white text-base sm:text-lg tracking-tight">
-                Registrar Mediciones
+                {tr("Registrar Mediciones")}
               </h3>
               <p className="text-xs text-cyan-400 font-semibold">{tank.name}</p>
             </div>
@@ -175,7 +176,7 @@ export default function QuickLogModal({
           <button
             onClick={onClose}
             className="w-10 h-10 rounded-xl bg-marine-800 hover:bg-marine-700 text-slate-400 hover:text-white flex items-center justify-center transition active:scale-90"
-            aria-label="Cerrar modal"
+            aria-label={tr("Cerrar modal")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -193,7 +194,7 @@ export default function QuickLogModal({
             }`}
           >
             <Layers className="w-4 h-4 text-cyan-400" />
-            Tarjetas de Parámetros
+            {tr("Tarjetas de Parámetros")}
           </button>
 
           <button
@@ -206,7 +207,7 @@ export default function QuickLogModal({
             }`}
           >
             <Sparkles className="w-4 h-4 text-cyan-400" />
-            Numpad 1 Parámetro
+            {tr("Numpad 1 Parámetro")}
           </button>
         </div>
 
@@ -234,7 +235,7 @@ export default function QuickLogModal({
             <div className="space-y-4">
               <div>
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
-                  Selecciona Parámetro a Registrar
+                  {tr("Selecciona Parámetro a Registrar")}
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {parameters.map((p) => {
@@ -269,7 +270,7 @@ export default function QuickLogModal({
                       Valor ({selectedParam.unit})
                     </span>
                     <span className="text-slate-400 text-[11px]">
-                      Óptimo: <strong className="text-emerald-400">{selectedParam.optimal_target} {selectedParam.unit}</strong>
+                      {tr("Óptimo:")} <strong className="text-emerald-400">{selectedParam.optimal_target} {selectedParam.unit}</strong>
                     </span>
                   </div>
 
@@ -330,7 +331,7 @@ export default function QuickLogModal({
                   onClick={onClose}
                   className="btn-touch-secondary flex-1 sm:flex-none"
                 >
-                  Cancelar
+                  {tr("Cancelar")}
                 </button>
                 <button
                   type="button"
@@ -338,7 +339,7 @@ export default function QuickLogModal({
                   disabled={loading}
                   className="btn-touch-primary flex-1 sm:flex-none"
                 >
-                  {loading ? 'Guardando...' : 'Guardar Lectura'}
+                  {loading ? 'Guardando...' : tr("Guardar Lectura")}
                 </button>
               </div>
             </div>

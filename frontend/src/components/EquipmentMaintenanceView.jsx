@@ -27,6 +27,7 @@ import {
   updateMaintenanceTask,
   deleteMaintenanceTask
 } from '../api';
+import { tr } from '../i18nUi';
 
 export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
   const { t } = useTranslation();
@@ -175,19 +176,19 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
         };
       case 'equipment':
         return {
-          label: t('maintenance.categories.equipment') || 'Equipo / Bombas',
+          label: t('maintenance.categories.equipment') || tr("Equipo / Bombas"),
           icon: Wrench,
           color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
         };
       case 'chemical':
         return {
-          label: t('maintenance.categories.chemical') || 'Química / Resinas',
+          label: t('maintenance.categories.chemical') || tr("Química / Resinas"),
           icon: FlaskConical,
           color: 'text-purple-400 bg-purple-500/10 border-purple-500/30'
         };
       case 'calibration':
         return {
-          label: t('maintenance.categories.calibration') || 'Calibración',
+          label: t('maintenance.categories.calibration') || tr("Calibración"),
           icon: Gauge,
           color: 'text-amber-400 bg-amber-500/10 border-amber-500/30'
         };
@@ -231,7 +232,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                 </span>
               ) : (
                 <span className="text-emerald-400 font-semibold">
-                  ✓ Todos los mantenimientos están al día
+                  {tr("✓ Todos los mantenimientos están al día")}
                 </span>
               )}
             </p>
@@ -247,7 +248,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                 ? 'bg-slate-800 text-cyan-300 border-cyan-500/40'
                 : 'bg-slate-950/60 text-slate-400 border-slate-700 hover:text-slate-200'
             }`}
-            title="Alternar tareas inactivas"
+            title={tr("Alternar tareas inactivas")}
           >
             {showDisabled ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">
@@ -272,17 +273,17 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
       {loading ? (
         <div className="p-12 text-center text-slate-400 space-y-2">
           <div className="w-8 h-8 mx-auto border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-semibold">Cargando protocolo de mantenimiento...</p>
+          <p className="text-xs font-semibold">{tr("Cargando protocolo de mantenimiento...")}</p>
         </div>
       ) : visibleTasks.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-400 space-y-3">
           <Wrench className="w-10 h-10 mx-auto text-slate-600" />
-          <p className="text-sm font-semibold text-slate-300">No hay tareas de mantenimiento configuradas.</p>
+          <p className="text-sm font-semibold text-slate-300">{tr("No hay tareas de mantenimiento configuradas.")}</p>
           <button
             onClick={() => setShowAddModal(true)}
             className="px-4 py-2 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-bold hover:bg-cyan-500/30"
           >
-            + Crear primera tarea
+            {tr("+ Crear primera tarea")}
           </button>
         </div>
       ) : (
@@ -327,7 +328,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                     <div className="flex items-center gap-1.5">
                       {!task.is_enabled ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-                          {t('maintenance.inactive') || 'Inactiva'}
+                          {t('maintenance.inactive') || tr("Inactiva")}
                         </span>
                       ) : isOverdue ? (
                         <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-coral-500/20 text-coral-300 border border-coral-500/40 flex items-center gap-1 animate-pulse">
@@ -335,13 +336,13 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                           <span>
                             {task.days_until_due < 0
                               ? `Vencida hace ${Math.abs(task.days_until_due)}d`
-                              : 'Vence hoy'}
+                              : tr("Vence hoy")}
                           </span>
                         </span>
                       ) : isDueSoon ? (
                         <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          <span>{task.days_until_due <= 0 ? 'Vence hoy' : 'Próxima en 1d'}</span>
+                          <span>{task.days_until_due <= 0 ? 'Vence hoy' : tr("Próxima en 1d")}</span>
                         </span>
                       ) : task.status === 'pending' ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/30">
@@ -384,9 +385,9 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                         <span>
                           {task.days_since_last !== null
                             ? `Hace ${task.days_since_last} días`
-                            : 'Sin registro previo'}
+                            : tr("Sin registro previo")}
                         </span>
-                        <span>Cada {task.frequency_days} días</span>
+                        <span>{tr('Cada')} {task.frequency_days} {tr("días")}</span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
                         <div
@@ -407,7 +408,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                 {/* Pie de tarjeta con botón de 1 toque */}
                 <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
                   <div className="text-[11px] text-slate-400">
-                    <span className="text-slate-500">Próxima: </span>
+                    <span className="text-slate-500">{tr("Próxima:")} </span>
                     <span className="font-bold text-slate-300">
                       {task.next_due_at
                         ? new Date(task.next_due_at).toLocaleDateString(undefined, {
@@ -471,7 +472,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                 <input
                   type="text"
                   required
-                  placeholder="ej. Limpieza de sonda de temperatura"
+                  placeholder={tr("ej. Limpieza de sonda de temperatura")}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-semibold"
@@ -488,10 +489,10 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                     onChange={(e) => setNewCategory(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-cyan-500/30 text-white font-semibold focus:outline-none focus:border-cyan-400 text-xs"
                   >
-                    <option value="mechanical">Filtración Mecánica</option>
-                    <option value="equipment">Equipo / Bombas</option>
-                    <option value="chemical">Química / Resinas</option>
-                    <option value="calibration">Calibración</option>
+                    <option value="mechanical">{tr("Filtración Mecánica")}</option>
+                    <option value="equipment">{tr("Equipo / Bombas")}</option>
+                    <option value="chemical">{tr("Química / Resinas")}</option>
+                    <option value="calibration">{tr("Calibración")}</option>
                   </select>
                 </div>
 
@@ -517,7 +518,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                 </label>
                 <textarea
                   rows="2"
-                  placeholder="Detalles sobre cómo ejecutar o limpiar el componente..."
+                  placeholder={tr("Detalles sobre cómo ejecutar o limpiar el componente...")}
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
@@ -530,14 +531,14 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 text-xs font-bold"
                 >
-                  {t('common.cancel') || 'Cancelar'}
+                  {t('common.cancel') || tr("Cancelar")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-400 text-marine-950 text-xs font-black shadow-neon-cyan active:scale-95 disabled:opacity-50"
                 >
-                  {submitting ? 'Guardando...' : 'Crear Tarea'}
+                  {submitting ? 'Guardando...' : tr("Crear Tarea")}
                 </button>
               </div>
             </form>
@@ -588,10 +589,10 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                     onChange={(e) => setEditCategory(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-cyan-500/30 text-white font-semibold focus:outline-none focus:border-cyan-400 text-xs"
                   >
-                    <option value="mechanical">Filtración Mecánica</option>
-                    <option value="equipment">Equipo / Bombas</option>
-                    <option value="chemical">Química / Resinas</option>
-                    <option value="calibration">Calibración</option>
+                    <option value="mechanical">{tr("Filtración Mecánica")}</option>
+                    <option value="equipment">{tr("Equipo / Bombas")}</option>
+                    <option value="chemical">{tr("Química / Resinas")}</option>
+                    <option value="calibration">{tr("Calibración")}</option>
                   </select>
                 </div>
 
@@ -614,9 +615,9 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
               {/* Toggle Habilitada / Inactiva */}
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/80 border border-slate-800">
                 <div>
-                  <div className="text-xs font-bold text-white">Estado de la tarea</div>
+                  <div className="text-xs font-bold text-white">{tr("Estado de la tarea")}</div>
                   <div className="text-[11px] text-slate-400">
-                    {editEnabled ? 'Activa y enviando alertas de vencimiento' : 'Desactivada (no genera alertas)'}
+                    {editEnabled ? 'Activa y enviando alertas de vencimiento' : tr("Desactivada (no genera alertas)")}
                   </div>
                 </div>
                 <button
@@ -628,7 +629,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                       : 'bg-slate-800 text-slate-400 border-slate-700'
                   }`}
                 >
-                  {editEnabled ? 'Habilitada' : 'Inactiva'}
+                  {editEnabled ? 'Habilitada' : tr("Inactiva")}
                 </button>
               </div>
 
@@ -652,7 +653,7 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                     className="px-3 py-2 text-coral-400 hover:bg-coral-500/10 rounded-xl text-xs font-bold flex items-center gap-1 border border-coral-500/20"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Eliminar</span>
+                    <span>{tr("Eliminar")}</span>
                   </button>
                 ) : <div />}
 
@@ -662,14 +663,14 @@ export default function EquipmentMaintenanceView({ tank, onTaskUpdated }) {
                     onClick={() => setEditingTask(null)}
                     className="px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 text-xs font-bold"
                   >
-                    {t('common.cancel') || 'Cancelar'}
+                    {t('common.cancel') || tr("Cancelar")}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
                     className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-400 text-marine-950 text-xs font-black shadow-neon-cyan active:scale-95 disabled:opacity-50"
                   >
-                    {submitting ? 'Guardando...' : 'Guardar Cambios'}
+                    {submitting ? 'Guardando...' : tr("Guardar Cambios")}
                   </button>
                 </div>
               </div>

@@ -24,6 +24,7 @@ import {
   Info
 } from 'lucide-react';
 import { fetchChartData, deleteMeasurement } from '../api';
+import { tr } from '../i18nUi';
 
 ChartJS.register(
   CategoryScale,
@@ -75,7 +76,7 @@ export default function TrendsView({
       const data = await fetchChartData(tank.id, activeCode);
       setChartData(data[activeCode] || null);
     } catch (err) {
-      setError('Error al cargar la serie temporal.');
+      setError(tr("Error al cargar la serie temporal."));
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function TrendsView({
       loadChart();
       if (onMeasurementDeleted) onMeasurementDeleted();
     } catch (err) {
-      alert('Error al eliminar medición');
+      alert(tr("Error al eliminar medición"));
     }
   };
 
@@ -259,14 +260,14 @@ export default function TrendsView({
           {/* Quick Metrics */}
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="bg-marine-950/80 px-4 py-2.5 rounded-2xl border border-marine-800 text-right">
-              <span className="block text-[10px] uppercase font-black text-slate-400">Objetivo</span>
+              <span className="block text-[10px] uppercase font-black text-slate-400">{tr("Objetivo")}</span>
               <span className="text-sm sm:text-base font-black text-emerald-400">
                 {meta.optimal_target} {meta.unit}
               </span>
             </div>
 
             <div className="bg-marine-950/80 px-4 py-2.5 rounded-2xl border border-marine-800 text-right">
-              <span className="block text-[10px] uppercase font-black text-slate-400">Rango Seguro</span>
+              <span className="block text-[10px] uppercase font-black text-slate-400">{tr("Rango Seguro")}</span>
               <span className="text-sm sm:text-base font-black text-white">
                 {meta.min_safe} - {meta.max_safe}
               </span>
@@ -274,7 +275,7 @@ export default function TrendsView({
 
             {paramAnalytic?.daily_rate !== null && paramAnalytic?.daily_rate !== undefined && (
               <div className="bg-marine-950/80 px-4 py-2.5 rounded-2xl border border-marine-800 text-right">
-                <span className="block text-[10px] uppercase font-black text-slate-400">Tasa Diaria</span>
+                <span className="block text-[10px] uppercase font-black text-slate-400">{tr("Tasa Diaria")}</span>
                 <span className={`text-sm sm:text-base font-black flex items-center justify-end gap-1 ${
                   paramAnalytic.daily_rate < 0 ? 'text-amber-400' : 'text-cyan-400'
                 }`}>
@@ -291,7 +292,7 @@ export default function TrendsView({
           <div className="p-3.5 rounded-2xl bg-marine-950 border border-cyan-500/30 flex items-start gap-3 text-xs text-slate-200 shadow-neon-cyan">
             <Sparkles className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="text-cyan-300 font-extrabold">Diagnóstico Predictivo: </strong>
+              <strong className="text-cyan-300 font-extrabold">{tr("Diagnóstico Predictivo:")} </strong>
               <span className="font-medium">{paramAnalytic.prediction_message}</span>
             </div>
           </div>
@@ -302,7 +303,7 @@ export default function TrendsView({
           {loading ? (
             <div className="h-full flex items-center justify-center text-slate-400 gap-2">
               <Activity className="w-6 h-6 animate-spin text-cyan-400" />
-              <span className="text-xs font-semibold">Cargando serie temporal...</span>
+              <span className="text-xs font-semibold">{tr("Cargando serie temporal...")}</span>
             </div>
           ) : points.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
@@ -329,11 +330,11 @@ export default function TrendsView({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-marine-800 text-slate-400 font-bold">
-                  <th className="py-3 px-3">Fecha y Hora</th>
-                  <th className="py-3 px-3">Valor</th>
-                  <th className="py-3 px-3">Estado</th>
-                  <th className="py-3 px-3">Reactivo / Notas</th>
-                  <th className="py-3 px-3 text-right">Acción</th>
+                  <th className="py-3 px-3">{tr("Fecha y Hora")}</th>
+                  <th className="py-3 px-3">{tr("Valor")}</th>
+                  <th className="py-3 px-3">{tr("Estado")}</th>
+                  <th className="py-3 px-3">{tr("Reactivo / Notas")}</th>
+                  <th className="py-3 px-3 text-right">{tr("Acción")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-marine-800/80">
@@ -357,7 +358,7 @@ export default function TrendsView({
                             ? 'bg-coral-500/20 text-coral-300 border border-coral-500/40'
                             : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                         }`}>
-                          {isOutOfRange ? 'Desviado' : 'Correcto'}
+                          {isOutOfRange ? 'Desviado' : tr("Correcto")}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-slate-400 max-w-xs truncate font-medium">
@@ -369,7 +370,7 @@ export default function TrendsView({
                             triggerHaptic();
                             handleDelete(p.id);
                           }}
-                          title="Eliminar registro"
+                          title={tr("Eliminar registro")}
                           className="w-9 h-9 rounded-xl inline-flex items-center justify-center text-slate-400 hover:text-coral-400 hover:bg-coral-500/10 transition active:scale-90"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -383,7 +384,7 @@ export default function TrendsView({
           </div>
         ) : (
           <p className="text-xs text-slate-400 py-6 text-center font-medium">
-            No se han registrado mediciones todavía.
+            {tr("No se han registrado mediciones todavía.")}
           </p>
         )}
       </div>

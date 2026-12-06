@@ -24,6 +24,7 @@ import {
   Eye,
   EyeOff
 } from 'lucide-react';
+import { tr } from '../i18nUi';
 
 export function evaluatePasswordStrength(pwd) {
   if (!pwd) {
@@ -73,7 +74,7 @@ function PasswordStrengthIndicator({ password, t }) {
             ? 'Segura / Strong'
             : strength.score >= 2
             ? 'Media / Medium'
-            : 'Débil / Weak'}
+            : tr("Débil / Weak")}
         </span>
       </div>
 
@@ -228,7 +229,7 @@ export default function AuthModal({ isOpen, onClose }) {
           throw new Error(t('auth.errorFields'));
         }
         if (!registerStrength.isValid) {
-          throw new Error('La contraseña no cumple con todos los requisitos de seguridad exigidos.');
+          throw new Error(tr("La contraseña no cumple con todos los requisitos de seguridad exigidos."));
         }
         await register(email.trim(), password, fullName.trim() || null);
         setSuccessMsg(t('auth.registerSuccess'));
@@ -249,10 +250,10 @@ export default function AuthModal({ isOpen, onClose }) {
         }
       } else if (authModalTab === 'reset') {
         if (!resetToken.trim()) {
-          throw new Error('El token de restablecimiento es requerido.');
+          throw new Error(tr("El token de restablecimiento es requerido."));
         }
         if (!resetStrength.isValid) {
-          throw new Error('La nueva contraseña no cumple con todos los requisitos de seguridad exigidos.');
+          throw new Error(tr("La nueva contraseña no cumple con todos los requisitos de seguridad exigidos."));
         }
         if (newPassword !== confirmPassword) {
           throw new Error(t('auth.errorPassMismatch'));
@@ -287,7 +288,7 @@ export default function AuthModal({ isOpen, onClose }) {
       await loginDemo();
       if (onClose) onClose();
     } catch (err) {
-      setError('Error al ingresar con la cuenta de demostración.');
+      setError(tr("Error al ingresar con la cuenta de demostración."));
     } finally {
       setLoading(false);
     }
@@ -414,7 +415,7 @@ export default function AuthModal({ isOpen, onClose }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="acuarista@reef.com"
+                  placeholder={tr("acuarista@reef.com")}
                   className="w-full bg-marine-950/90 border border-marine-700 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-400 transition"
                 />
               </div>
@@ -650,10 +651,10 @@ export default function AuthModal({ isOpen, onClose }) {
           {authModalTab === 'register' && (
             <p className="text-[11px] text-slate-400 text-center leading-relaxed mt-2">
               Al registrarte aceptas los{' '}
-              <a href="/terminos" target="_blank" rel="noopener noreferrer" className="text-cyan-400 font-semibold underline underline-offset-2 hover:text-cyan-300">Términos de Uso</a>
+              <a href="/terminos" target="_blank" rel="noopener noreferrer" className="text-cyan-400 font-semibold underline underline-offset-2 hover:text-cyan-300">{tr("Términos de Uso")}</a>
               {' '}y la{' '}
-              <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-cyan-400 font-semibold underline underline-offset-2 hover:text-cyan-300">Política de Privacidad</a>.
-              {' '}AquaReef está en <strong className="text-slate-300">versión de prueba</strong>: puede tener errores y tus datos podrían reiniciarse. Los diagnósticos emitidos por el sistema e IA son de carácter estrictamente orientativo.
+              <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-cyan-400 font-semibold underline underline-offset-2 hover:text-cyan-300">{tr("Política de Privacidad")}</a>.
+              {' '}AquaReef está en <strong className="text-slate-300">{tr("versión de prueba")}</strong>{tr(": puede tener errores y tus datos podrían reiniciarse. Los diagnósticos emitidos por el sistema e IA son de carácter estrictamente orientativo.")}
             </p>
           )}
         </form>

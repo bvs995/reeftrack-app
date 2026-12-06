@@ -12,6 +12,7 @@ import {
   Clock,
   RotateCw
 } from 'lucide-react';
+import { tr } from '../i18nUi';
 
 const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {}, backendUrl = null, tankId = null }, ref) {
   const [loading, setLoading] = useState(false);
@@ -104,7 +105,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        if (!response.ok) throw new Error('Error al conectar con el servidor de análisis');
+        if (!response.ok) throw new Error(tr("Error al conectar con el servidor de análisis"));
         result = await response.json();
       } else {
         result = await fetchPredictiveAnalysis(payload);
@@ -112,7 +113,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
       setAnalysis(result.data);
     } catch (err) {
-      setError(err.message || 'Error al conectar con el servidor de análisis');
+      setError(err.message || tr("Error al conectar con el servidor de análisis"));
     } finally {
       setLoading(false);
     }
@@ -175,13 +176,13 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
   // Parámetros a mostrar con margen metrológico
   const currentParamsList = [
-    { key: 'kh', label: 'Alcalinidad (KH)', val: aquariumData?.kh ?? aquariumData?.alkalinity_dkh },
-    { key: 'calcio', label: 'Calcio (Ca)', val: aquariumData?.calcio ?? aquariumData?.calcium_ppm },
-    { key: 'magnesio', label: 'Magnesio (Mg)', val: aquariumData?.magnesio ?? aquariumData?.magnesium_ppm },
-    { key: 'nitrato', label: 'Nitrato (NO₃)', val: aquariumData?.nitrato ?? aquariumData?.nitrate_ppm },
-    { key: 'fosfato', label: 'Fosfato (PO₄)', val: aquariumData?.fosfato ?? aquariumData?.phosphate_ppm },
-    { key: 'salinidad', label: 'Salinidad', val: aquariumData?.salinidad ?? aquariumData?.salinity ?? aquariumData?.salinity_ppt },
-    { key: 'temperatura', label: 'Temperatura', val: aquariumData?.temperatura ?? aquariumData?.temperature },
+    { key: 'kh', label: tr("Alcalinidad (KH)"), val: aquariumData?.kh ?? aquariumData?.alkalinity_dkh },
+    { key: 'calcio', label: tr("Calcio (Ca)"), val: aquariumData?.calcio ?? aquariumData?.calcium_ppm },
+    { key: 'magnesio', label: tr("Magnesio (Mg)"), val: aquariumData?.magnesio ?? aquariumData?.magnesium_ppm },
+    { key: 'nitrato', label: tr("Nitrato (NO₃)"), val: aquariumData?.nitrato ?? aquariumData?.nitrate_ppm },
+    { key: 'fosfato', label: tr("Fosfato (PO₄)"), val: aquariumData?.fosfato ?? aquariumData?.phosphate_ppm },
+    { key: 'salinidad', label: tr("Salinidad"), val: aquariumData?.salinidad ?? aquariumData?.salinity ?? aquariumData?.salinity_ppt },
+    { key: 'temperatura', label: tr("Temperatura"), val: aquariumData?.temperatura ?? aquariumData?.temperature },
     { key: 'ph', label: 'pH', val: aquariumData?.ph }
   ].filter(p => p.val !== null && p.val !== undefined);
 
@@ -195,7 +196,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             alt="AquaReef AI" 
             className="w-8 h-8 mr-3 rounded-lg shadow-lg border border-cyan-500/30 object-cover" 
           />
-          Diagnóstico y Verificación AquaReef
+          {tr("Diagnóstico y Verificación AquaReef")}
         </h3>
         <button
           onClick={fetchAiAnalysis}
@@ -205,12 +206,12 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
           {loading ? (
             <>
               <RotateCw className="w-4 h-4 animate-spin text-slate-950" />
-              <span>Verificando con IA...</span>
+              <span>{tr("Verificando con IA...")}</span>
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4 text-slate-950" />
-              <span>Analizar Agua</span>
+              <span>{tr("Analizar Agua")}</span>
             </>
           )}
         </button>
@@ -237,12 +238,12 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
           <div className={`p-4 rounded-lg border ${getRiskBadgeColor(analysis.nivel_riesgo, analysis.severity)}`}>
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs uppercase tracking-wider font-semibold opacity-80">Severidad de Estado:</span>
+                <span className="text-xs uppercase tracking-wider font-semibold opacity-80">{tr("Severidad de Estado:")}</span>
                 <h4 className="text-lg font-bold uppercase">{analysis.severity || analysis.nivel_riesgo}</h4>
               </div>
               {analysis.overall_confidence !== undefined && (
                 <div className="text-right">
-                  <span className="text-xs uppercase tracking-wider font-semibold opacity-80">Certeza:</span>
+                  <span className="text-xs uppercase tracking-wider font-semibold opacity-80">{tr("Certeza:")}</span>
                   <p className="text-base font-bold font-mono">{(analysis.overall_confidence * 100).toFixed(0)}%</p>
                 </div>
               )}
@@ -250,7 +251,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             {analysis.needs_retest && (
               <div className="mt-2 text-xs font-semibold text-blue-300 flex items-center gap-1.5 bg-blue-950/40 px-2 py-1 rounded border border-blue-800/40">
                 <Clock className="w-3.5 h-3.5 text-blue-400" />
-                <span>Retest recomendado en 1–2 h para descartar márgenes de incertidumbre.</span>
+                <span>{tr("Retest recomendado en 1–2 h para descartar márgenes de incertidumbre.")}</span>
               </div>
             )}
           </div>
@@ -260,9 +261,9 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             <div className="flex items-center justify-between mb-2.5">
               <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Reglas (Inapelable)
+                {tr("Reglas (Inapelable)")}
               </span>
-              <span className="text-xs text-slate-400">Valores con Margen de Error (±)</span>
+              <span className="text-xs text-slate-400">{tr("Valores con Margen de Error (±)")}</span>
             </div>
 
             {/* Listado de Valores con Margen de Error Metrológico */}
@@ -281,7 +282,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
             {/* Alerta Predictiva de 48h de las reglas */}
             <p className="text-xs text-slate-300 mt-2 bg-slate-900/40 p-2.5 rounded border border-slate-700/40">
-              <span className="text-cyan-300 font-semibold block mb-0.5">Evaluación Determinística:</span>
+              <span className="text-cyan-300 font-semibold block mb-0.5">{tr("Evaluación Determinística:")}</span>
               {analysis.alerta_predictiva}
             </p>
           </div>
@@ -291,9 +292,9 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             <div className="flex items-center justify-between mb-2">
               <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                IA (Interpretación)
+                {tr("IA (Interpretación)")}
               </span>
-              <span className="text-xs text-slate-400">Contexto Biológico</span>
+              <span className="text-xs text-slate-400">{tr("Contexto Biológico")}</span>
             </div>
             <p className="text-sm text-slate-200 mb-3 leading-relaxed">
               {analysis.diagnostico_general || analysis.summary}
@@ -302,7 +303,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             {/* Hallazgos específicos con confianza */}
             {analysis.findings && analysis.findings.length > 0 && (
               <div className="space-y-1.5 mt-2">
-                <span className="text-xs font-semibold text-slate-400 block">Hallazgos Específicos:</span>
+                <span className="text-xs font-semibold text-slate-400 block">{tr("Hallazgos Específicos:")}</span>
                 {analysis.findings.map((f, idx) => (
                   <div key={idx} className="text-xs bg-slate-900/50 p-2 rounded flex justify-between items-start gap-2 border border-slate-800">
                     <div>
@@ -322,7 +323,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             {/* Acciones del Catálogo Cerrado */}
             {analysis.recommended_actions && analysis.recommended_actions.length > 0 && (
               <div className="mt-3 pt-2.5 border-t border-slate-700/60">
-                <span className="text-xs font-semibold text-slate-400 block mb-1.5">Acciones Recomendadas (Catálogo Seguro):</span>
+                <span className="text-xs font-semibold text-slate-400 block mb-1.5">{tr("Acciones Recomendadas (Catálogo Seguro):")}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {analysis.recommended_actions.map((act, i) => (
                     <span key={i} className="px-2 py-1 bg-cyan-950/60 text-cyan-300 border border-cyan-700/50 rounded text-xs font-medium">
@@ -345,7 +346,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
               className="text-xs text-slate-400 hover:text-amber-300 flex items-center gap-1.5 transition py-1 px-2.5 rounded hover:bg-slate-800"
             >
               <Flag className="w-3.5 h-3.5" />
-              <span>Reportar diagnóstico incorrecto</span>
+              <span>{tr("Reportar diagnóstico incorrecto")}</span>
             </button>
           </div>
         </div>
@@ -364,17 +365,17 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
             <h4 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
               <Flag className="w-5 h-5 text-amber-400" />
-              Reportar Diagnóstico Incorrecto
+              {tr("Reportar Diagnóstico Incorrecto")}
             </h4>
             <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-              Tu reporte ayuda a auditar el modelo de IA y corregir discrepancias para garantizar la máxima seguridad en el acuario.
+              {tr("Tu reporte ayuda a auditar el modelo de IA y corregir discrepancias para garantizar la máxima seguridad en el acuario.")}
             </p>
 
             {feedbackSuccess ? (
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 rounded-lg text-sm text-center space-y-1">
                 <CheckCircle className="w-8 h-8 mx-auto text-emerald-400 mb-2" />
-                <p className="font-semibold">¡Reporte recibido!</p>
-                <p className="text-xs text-emerald-400/90">Gracias por colaborar con la seguridad y precisión de AquaReef.</p>
+                <p className="font-semibold">{tr("¡Reporte recibido!")}</p>
+                <p className="text-xs text-emerald-400/90">{tr("Gracias por colaborar con la seguridad y precisión de AquaReef.")}</p>
               </div>
             ) : (
               <form onSubmit={handleSendFeedback} className="space-y-4">
@@ -386,13 +387,13 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    ¿Qué consideras erróneo o impreciso en este diagnóstico?
+                    {tr("¿Qué consideras erróneo o impreciso en este diagnóstico?")}
                   </label>
                   <textarea
                     rows={3}
                     value={feedbackComment}
                     onChange={(e) => setFeedbackComment(e.target.value)}
-                    placeholder="Ej. La IA sugirió cambio de agua cuando los nitratos están en cero..."
+                    placeholder={tr("Ej. La IA sugirió cambio de agua cuando los nitratos están en cero...")}
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                     required
                   />
@@ -408,7 +409,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
                       className="mt-0.5 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-slate-900"
                     />
                     <span>
-                      Doy mi <strong>consentimiento explícito</strong> para remitir de forma anónima los datos de esta medición y este diagnóstico para la auditoría y mejora continua del modelo de IA.
+                      {tr("Doy mi")} <strong>{tr("consentimiento explícito")}</strong> {tr("para remitir de forma anónima los datos de esta medición y este diagnóstico para la auditoría y mejora continua del modelo de IA.")}
                     </span>
                   </label>
                 </div>
@@ -419,7 +420,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
                     onClick={() => setShowFeedbackModal(false)}
                     className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-medium transition"
                   >
-                    Cancelar
+                    {tr("Cancelar")}
                   </button>
                   <button
                     type="submit"
@@ -429,12 +430,12 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
                     {feedbackSending ? (
                       <>
                         <RotateCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Enviando...</span>
+                        <span>{tr("Enviando...")}</span>
                       </>
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5" />
-                        <span>Enviar Reporte</span>
+                        <span>{tr("Enviar Reporte")}</span>
                       </>
                     )}
                   </button>

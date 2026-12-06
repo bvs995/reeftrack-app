@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BellRing, X } from 'lucide-react';
 import PushNotificationSettings from './PushNotificationSettings';
+import { tr } from '../i18nUi';
 
 export default function NotificationModal({ isOpen, onClose }) {
   const { t, i18n } = useTranslation();
@@ -25,7 +26,7 @@ export default function NotificationModal({ isOpen, onClose }) {
           <button
             onClick={onClose}
             className="w-10 h-10 rounded-xl bg-marine-800 text-slate-400 hover:text-white flex items-center justify-center transition active:scale-90"
-            aria-label="Cerrar"
+            aria-label={tr("Cerrar")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -43,7 +44,7 @@ export default function NotificationModal({ isOpen, onClose }) {
             onClick={onClose}
             className="btn-touch-primary w-full sm:w-auto"
           >
-            {t('nav.close') || 'Cerrar'}
+            {t('nav.close') || tr("Cerrar")}
           </button>
         </div>
       </div>
