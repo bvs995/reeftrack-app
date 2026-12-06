@@ -487,6 +487,7 @@ function AppContent() {
 
               {activeTab === 'admin' && (
                 <AdminDashboard
+                  defaultVolume={activeTank?.volume_liters}
                   onBackToDashboard={() => handleSelectTab('dashboard')}
                 />
               )}

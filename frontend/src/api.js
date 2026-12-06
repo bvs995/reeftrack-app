@@ -668,6 +668,29 @@ export async function deleteAdminUser(userId) {
   return res.json();
 }
 
+// Calculadora de dosis según etiqueta (el backend la restringe al administrador)
+export async function fetchDosingProducts() {
+  const res = await authFetch('/admin/dosing/products');
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(typeof errData.detail === 'string' ? errData.detail : 'No se pudieron cargar los productos');
+  }
+  return res.json();
+}
+
+export async function calculateDosing(data) {
+  const res = await authFetch('/admin/dosing/calculate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(typeof errData.detail === 'string' ? errData.detail : 'Revisa los valores ingresados');
+  }
+  return res.json();
+}
+
 // ----------------- NOTIFICACIONES PUSH (VAPID) -----------------
 
 export async function fetchVapidPublicKey() {
