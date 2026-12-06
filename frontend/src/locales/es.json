@@ -137,9 +137,9 @@
     "viewAccumulation": "Ver acumulación",
     "noTrend": "Sin tendencia",
     "noNitrateData": "Sin registros de nitratos. Ingresa lecturas de NO3 para predecir la acumulación y cambios de agua.",
-    "nitrateImmediate": "Atención: Nitratos por encima de 20 ppm ({{val}} ppm). Cambio de agua del {{pct}}% sugerido de inmediato.",
+    "nitrateImmediate": "Atención: Nitratos por encima de {{limit}} ppm ({{val}} ppm). Cambio de agua del {{pct}}% sugerido de inmediato.",
     "nitrateRising": "Nitratos en tendencia alcista (+{{rate}} ppm/semana). Cambio de agua sugerido en {{days}} {{unit}}",
-    "nitrateSafe": "Nivel de nitratos controlado y dentro del umbral de bioseguridad (< 20 ppm).",
+    "nitrateSafe": "Nivel de nitratos controlado y dentro del umbral de bioseguridad (< {{limit}} ppm).",
     "estimatedDate": "Fecha estimada:",
     "routineIn14Days": "Rutina en 14 días",
     "pendingMeasurements": "Pendiente de mediciones",
@@ -149,7 +149,8 @@
     "legendHistorical": "Lecturas Históricas",
     "legendProjected": "Proyección a 3 Días",
     "safeBand": "Rango Seguro ({{min}} - {{max}} {{unit}})",
-    "optimalTarget": "Meta óptima: {{target}} {{unit}}"
+    "optimalTarget": "Meta óptima: {{target}} {{unit}}",
+    "nitrateNeedMore": "Lectura actual por debajo de {{limit}} ppm. Registra al menos 3 mediciones para proyectar la acumulación."
   },
   "quickEntry": {
     "cameraBannerTitle": "Captura Rápida por Fotografía",

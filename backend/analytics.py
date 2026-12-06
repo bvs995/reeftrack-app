@@ -241,6 +241,30 @@ def analyze_nitrate_accumulation(
     is_cam = bool(getattr(latest_m, "is_camera_scan", False)) if latest_m else False
     u_int = calculate_measurement_uncertainty("nitrate", latest_val, kit=kit, is_camera_scan=is_cam)
 
+    # 0. Una lectura por encima del límite es urgente aunque no haya tendencia:
+    #    no hace falta proyectar para saber que hoy ya se superó.
+    if latest_val is not None and latest_val >= threshold_ppm and len(points) < 3:
+        pct = 25
+        msg = (
+            f"Nitrato actual ({u_int.display_value} ppm) supera el umbral seguro de {threshold_ppm:g} ppm. "
+            f"Se sugiere cambio de agua urgente del {pct}% y volver a medir."
+        )
+        return WaterChangePrediction(
+            current_nitrate_ppm=latest_val,
+            daily_accumulation_rate=None,
+            threshold_ppm=threshold_ppm,
+            days_until_threshold=0.0,
+            suggested_water_change_date="Inmediato (Hoy)",
+            suggested_percentage=pct,
+            urgency="immediate",
+            message=msg,
+            uncertainty=u_int.error,
+            uncertainty_band=[u_int.min_val, u_int.max_val],
+            r_squared=None,
+            is_conclusive=False,
+            display_value=u_int.display_value
+        ), msg
+
     # 1. Regla Fase 3: Mínimo 3 mediciones
     if len(points) < 3:
         return WaterChangePrediction(
