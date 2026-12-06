@@ -28,7 +28,7 @@ import {
   Info,
   Camera
 } from 'lucide-react';
-import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchMarineProfiles } from '../api';
+import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles } from '../api';
 import { getProfileConfig, getMarineProfile, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import ReefAnalysisCard from './ReefAnalysisCard';
 
@@ -147,16 +147,16 @@ export default function DashboardTrends({
       dosing_method: effectiveTank.dosing_method || (profileConfig.isMarine ? 'water_changes' : null),
       lighting_par: effectiveTank.lighting_par,
       flow_profile: effectiveTank.flow_profile,
-      ph: pRanges.ph?.target ?? 8.2,
-      kh: alk?.latest_value ?? pRanges.kh?.target ?? 8.2,
-      calcio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (cal?.latest_value ?? pRanges.calcium?.target ?? 420),
-      magnesio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (pRanges.magnesium?.target ?? 1320),
-      nitrato: wc?.current_nitrate_ppm ?? pRanges.nitrate?.target ?? 5.0,
-      fosfato: pRanges.phosphate?.target ?? 0.04,
-      temperatura: pRanges.temperature?.target ?? 25.0,
-      salinidad: profileConfig.isMarine ? (pRanges.salinity?.target ?? 1.025) : null,
-      ammonia: pRanges.ammonia?.target ?? 0.0,
-      nitrite: pRanges.nitrite?.target ?? 0.0,
+      ph: null,
+      kh: alk?.latest_value ?? null,
+      calcio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (cal?.latest_value ?? null),
+      magnesio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : null,
+      nitrato: wc?.current_nitrate_ppm ?? null,
+      fosfato: null,
+      temperatura: null,
+      salinidad: profileConfig.isMarine ? null : null,
+      ammonia: null,
+      nitrite: null,
       tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : 'Estable'}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : 'Estable'}.`
     };
   }, [effectiveTank, predictions, profileConfig]);
@@ -303,19 +303,23 @@ export default function DashboardTrends({
         dosing_method: effectiveTank.dosing_method || (profileConfig.isMarine ? 'water_changes' : null),
         lighting_par: effectiveTank.lighting_par,
         flow_profile: effectiveTank.flow_profile,
-        ph: pRanges.ph?.target ?? 8.2,
-        kh: alk?.latest_value ?? pRanges.kh?.target ?? 8.2,
-        calcio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (cal?.latest_value ?? pRanges.calcium?.target ?? 420),
-        magnesio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (pRanges.magnesium?.target ?? 1320),
-        nitrato: wc?.current_nitrate_ppm ?? pRanges.nitrate?.target ?? 5.0,
-        fosfato: pRanges.phosphate?.target ?? 0.04,
-        temperatura: pRanges.temperature?.target ?? 25.0,
-        salinity: profileConfig.isMarine ? (pRanges.salinity?.target ?? 1.025) : null,
-        ammonia: pRanges.ammonia?.target ?? 0.0,
-        nitrite: pRanges.nitrite?.target ?? 0.0,
+        ph: null,
+        kh: alk?.latest_value ?? null,
+        calcio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : (cal?.latest_value ?? null),
+        magnesio: profileConfig.id === 'fish_only' || !profileConfig.isMarine ? null : null,
+        nitrato: wc?.current_nitrate_ppm ?? null,
+        fosfato: null,
+        temperatura: null,
+        salinity: profileConfig.isMarine ? null : null,
+        ammonia: null,
+        nitrite: null,
         tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : 'Estable'}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : 'Estable'}.`
       };
-      const res = await fetchPredictiveAnalysis(payload);
+      // El servidor usa los últimos valores reales del acuario; el payload local queda solo
+      // como respaldo si no hay acuario guardado.
+      const res = effectiveTank?.id
+        ? await fetchTankPredictiveAnalysis(effectiveTank.id)
+        : await fetchPredictiveAnalysis(payload);
       if (res?.data) {
         setAiAnalysis(res.data);
       }
@@ -1599,7 +1603,7 @@ export default function DashboardTrends({
         {/* Panel de IA y Verificación con Margen y Disclaimer Oficial (Fase 4 & 5) */}
         {mostrarDiagnosticoIA && (
           <div className="mb-6 animate-fade-in">
-            <ReefAnalysisCard aquariumData={aquariumAnalysisData} />
+            <ReefAnalysisCard aquariumData={aquariumAnalysisData} tankId={effectiveTank?.id} />
           </div>
         )}
 

@@ -1,5 +1,5 @@
 import React, { useState, forwardRef, useImperativeHandle } from 'react';
-import { fetchPredictiveAnalysis, sendDiagnosticFeedback } from '../api';
+import { fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, sendDiagnosticFeedback } from '../api';
 import {
   AlertTriangle,
   ShieldCheck,
@@ -13,7 +13,7 @@ import {
   RotateCw
 } from 'lucide-react';
 
-const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {}, backendUrl = null }, ref) {
+const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {}, backendUrl = null, tankId = null }, ref) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState(null);
@@ -74,6 +74,13 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
     setError(null);
     setFeedbackSuccess(false);
     try {
+      // Con un acuario guardado, el servidor arma los datos desde la base (último valor real de
+      // cada parámetro). Así nunca se diagnostican valores que el usuario no midió.
+      if (tankId) {
+        const tankResult = await fetchTankPredictiveAnalysis(tankId);
+        setAnalysis(tankResult.data);
+        return;
+      }
       const payload = {
         nombre_acuario: aquariumData?.nombre_acuario || aquariumData?.name || 'Mi Acuario Principal',
         volumen_litros: Number(aquariumData?.volumen_litros || aquariumData?.volume_liters || 280),
