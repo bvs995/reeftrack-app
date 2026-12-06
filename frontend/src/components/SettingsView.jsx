@@ -23,6 +23,7 @@ import {
   FileText,
   X
 } from 'lucide-react';
+import { tr } from '../i18nUi';
 
 export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
   const { t, i18n } = useTranslation();
@@ -68,7 +69,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setDataFeedback({ type: 'success', message: 'Descargamos un archivo JSON con tus datos.' });
+      setDataFeedback({ type: 'success', message: tr("Descargamos un archivo JSON con tus datos.") });
     } catch (err) {
       setDataFeedback({ type: 'error', message: err.message || 'No se pudieron exportar tus datos.' });
     } finally {
@@ -226,7 +227,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
 
         {/* Dentro de tu componente de Ajustes (Settings) */}
         <div className="p-4 space-y-4 bg-marine-900/90 border border-marine-800 rounded-3xl shadow-xl">
-          <h2 className="text-xl font-bold text-white mb-4">Ajustes de la App</h2>
+          <h2 className="text-xl font-bold text-white mb-4">{tr("Ajustes de la App")}</h2>
 
           {/* Bloque de Opciones */}
           <div className="bg-slate-800 rounded-xl divide-y divide-slate-700 overflow-hidden border border-slate-700">
@@ -249,7 +250,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
               onClick={handleToggleLanguage}
               className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
             >
-              <span className="flex items-center">🌐 Idioma</span>
+              <span className="flex items-center">{tr("🌐 Idioma")}</span>
               <span className="text-gray-400">
                 <span className="text-cyan-400 font-bold mr-1">{currentLang.toUpperCase()}</span>
                 · ES / EN {'>'}
@@ -311,7 +312,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
 
       {/* Dentro de tu componente de Ajustes (Settings) */}
       <div className="p-4 space-y-4 bg-marine-900/90 border border-marine-800/90 rounded-3xl shadow-xl">
-        <h2 className="text-xl font-bold text-white mb-4">Ajustes de la App</h2>
+        <h2 className="text-xl font-bold text-white mb-4">{tr("Ajustes de la App")}</h2>
 
         {/* Bloque de Opciones */}
         <div className="bg-slate-800 rounded-xl divide-y divide-slate-700 overflow-hidden border border-slate-700">
@@ -335,7 +336,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             onClick={handleToggleLanguage}
             className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
           >
-            <span className="flex items-center">🌐 Idioma</span>
+            <span className="flex items-center">{tr("🌐 Idioma")}</span>
             <span className="text-gray-400">
               <span className="text-cyan-400 font-bold mr-1">{currentLang.toUpperCase()}</span>
               · ES / EN {'>'}
@@ -351,7 +352,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             }}
             className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
           >
-            <span className="flex items-center">🔒 Privacidad y Términos de Uso</span>
+            <span className="flex items-center">{tr("🔒 Privacidad y Términos de Uso")}</span>
             <span className="text-gray-400">{'>'}</span>
           </button>
 
@@ -361,7 +362,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             onClick={() => triggerHaptic()}
             className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
           >
-            <span className="flex items-center">🐞 Reportar un problema</span>
+            <span className="flex items-center">{tr("🐞 Reportar un problema")}</span>
             <span className="text-gray-400">Beta {'>'}</span>
           </a>
 
@@ -374,7 +375,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                 disabled={exporting}
                 className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer disabled:opacity-60"
               >
-                <span className="flex items-center">📦 Descargar mis datos</span>
+                <span className="flex items-center">{tr("📦 Descargar mis datos")}</span>
                 <span className="text-gray-400">{exporting ? 'Preparando…' : 'JSON >'}</span>
               </button>
 
@@ -384,7 +385,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                 onClick={() => { triggerHaptic(); setDeleteError(null); setDeleteConfirmText(''); setDeletePassword(''); setShowDeleteModal(true); }}
                 className="w-full flex justify-between items-center p-4 text-left text-red-400 hover:bg-slate-700/50 transition cursor-pointer"
               >
-                <span className="flex items-center">🗑️ Eliminar mi cuenta</span>
+                <span className="flex items-center">{tr("🗑️ Eliminar mi cuenta")}</span>
                 <span className="text-gray-400">{'>'}</span>
               </button>
 
@@ -406,7 +407,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
               }}
               className="w-full flex justify-between items-center p-4 text-left text-amber-400 hover:bg-slate-700/50 transition cursor-pointer"
             >
-              <span className="flex items-center">🛡️ Panel de Administrador</span>
+              <span className="flex items-center">{tr("🛡️ Panel de Administrador")}</span>
               <span className="text-gray-400">{'>'}</span>
             </button>
           )}
@@ -454,7 +455,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                     {t('common.verifyEmailNotice') || 'Verifica tu correo para usar AquaReef'}
                   </p>
                   <p className="text-[11px] text-amber-300/80">
-                    Se requiere confirmación para sincronizar y registrar telemetría.
+                    {tr("Se requiere confirmación para sincronizar y registrar telemetría.")}
                   </p>
                 </div>
               </div>
@@ -784,7 +785,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             className="bg-marine-900 border border-red-500/40 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden"
           >
             <div className="p-5 border-b border-marine-800 flex items-center justify-between">
-              <h3 className="text-base font-black text-white">Eliminar mi cuenta</h3>
+              <h3 className="text-base font-black text-white">{tr("Eliminar mi cuenta")}</h3>
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(false)}
@@ -795,10 +796,10 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             </div>
             <div className="p-5 space-y-4 text-sm text-slate-300">
               <p className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-200 text-xs leading-relaxed">
-                Se borrarán <strong>de inmediato y para siempre</strong> tu cuenta, tus acuarios, mediciones, tareas de mantenimiento, diagnósticos y suscripciones de notificaciones. No se puede deshacer. Si quieres conservar una copia, usa antes "Descargar mis datos".
+                {tr("Se borrarán")} <strong>{tr("de inmediato y para siempre")}</strong> {tr("tu cuenta, tus acuarios, mediciones, tareas de mantenimiento, diagnósticos y suscripciones de notificaciones. No se puede deshacer. Si quieres conservar una copia, usa antes \"Descargar mis datos\".")}
               </p>
               <label className="block">
-                <span className="text-xs font-bold text-slate-400">Tu contraseña</span>
+                <span className="text-xs font-bold text-slate-400">{tr("Tu contraseña")}</span>
                 <input
                   type="password"
                   autoComplete="current-password"
@@ -808,7 +809,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-bold text-slate-400">Escribe ELIMINAR para confirmar</span>
+                <span className="text-xs font-bold text-slate-400">{tr("Escribe ELIMINAR para confirmar")}</span>
                 <input
                   type="text"
                   value={deleteConfirmText}
@@ -824,14 +825,14 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                 onClick={() => setShowDeleteModal(false)}
                 className="px-4 py-2 rounded-xl bg-marine-800 hover:bg-marine-700 text-slate-200 text-xs font-bold transition"
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
               <button
                 type="submit"
                 disabled={deleting || !deletePassword || deleteConfirmText.trim().toUpperCase() !== 'ELIMINAR'}
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {deleting ? 'Eliminando…' : 'Eliminar para siempre'}
+                {deleting ? 'Eliminando…' : tr("Eliminar para siempre")}
               </button>
             </div>
           </form>
@@ -844,7 +845,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             <div className="p-5 border-b border-marine-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-base font-black text-white">Privacidad y Términos de Uso</h3>
+                <h3 className="text-base font-black text-white">{tr("Privacidad y Términos de Uso")}</h3>
               </div>
               <button
                 type="button"
@@ -857,23 +858,23 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
 
             <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
               <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
-                <p className="font-bold">⚠️ Diagnóstico de IA Orientativo y Preventivo</p>
+                <p className="font-bold">{tr("⚠️ Diagnóstico de IA Orientativo y Preventivo")}</p>
                 <p className="text-xs text-amber-200/80 mt-1">
-                  Todos los diagnósticos y recomendaciones de AquaReef son de carácter estrictamente orientativo y preventivo. No constituyen prescripción veterinaria ni garantía biológica absoluta. Verifica siempre anomalías críticas con un retest.
+                  {tr("Todos los diagnósticos y recomendaciones de AquaReef son de carácter estrictamente orientativo y preventivo. No constituyen prescripción veterinaria ni garantía biológica absoluta. Verifica siempre anomalías críticas con un retest.")}
                 </p>
               </div>
 
               <div>
-                <h4 className="font-bold text-white text-sm mb-1">🤖 Procesamiento con Google Gemini API</h4>
+                <h4 className="font-bold text-white text-sm mb-1">{tr("🤖 Procesamiento con Google Gemini API")}</h4>
                 <p className="text-xs text-slate-400">
-                  Las mediciones químicas e imágenes de test kits se analizan de forma despersonalizada mediante la API de Google Gemini. No compartimos nombres, correos ni datos de ubicación. Todas las imágenes son despojadas de metadatos EXIF y GPS.
+                  {tr("Las mediciones químicas e imágenes de test kits se analizan de forma despersonalizada mediante la API de Google Gemini. No compartimos nombres, correos ni datos de ubicación. Todas las imágenes son despojadas de metadatos EXIF y GPS.")}
                 </p>
               </div>
 
               <div>
-                <h4 className="font-bold text-white text-sm mb-1">🛡️ Tus derechos sobre tus datos</h4>
+                <h4 className="font-bold text-white text-sm mb-1">{tr("🛡️ Tus derechos sobre tus datos")}</h4>
                 <p className="text-xs text-slate-400">
-                  Desde esta pantalla de Ajustes puedes descargar una copia de tus datos ("Descargar mis datos"), corregir tus mediciones y eliminar tu cuenta de forma inmediata y permanente ("Eliminar mi cuenta").
+                  {tr("Desde esta pantalla de Ajustes puedes descargar una copia de tus datos (\"Descargar mis datos\"), corregir tus mediciones y eliminar tu cuenta de forma inmediata y permanente (\"Eliminar mi cuenta\").")}
                 </p>
               </div>
 
@@ -884,7 +885,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                   rel="noopener noreferrer"
                   className="px-4 py-2 rounded-xl bg-marine-800 hover:bg-marine-700 text-cyan-300 text-xs font-bold text-center border border-cyan-500/30 transition"
                 >
-                  Ver Política de Privacidad Completa
+                  {tr("Ver Política de Privacidad Completa")}
                 </a>
                 <a
                   href="/terminos"
@@ -892,7 +893,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                   rel="noopener noreferrer"
                   className="px-4 py-2 rounded-xl bg-marine-800 hover:bg-marine-700 text-cyan-300 text-xs font-bold text-center border border-cyan-500/30 transition"
                 >
-                  Ver Términos de Uso Completos
+                  {tr("Ver Términos de Uso Completos")}
                 </a>
               </div>
             </div>
@@ -903,7 +904,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
                 onClick={() => setShowLegalModal(false)}
                 className="px-5 py-2.5 rounded-xl bg-cyan-500 text-marine-950 font-bold text-xs hover:brightness-110 transition"
               >
-                Entendido
+                {tr("Entendido")}
               </button>
             </div>
           </div>

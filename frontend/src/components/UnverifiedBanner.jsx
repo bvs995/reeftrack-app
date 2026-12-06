@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Mail, Send, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18nUi';
 
 export default function UnverifiedBanner() {
   const { t } = useTranslation();
@@ -59,7 +60,7 @@ export default function UnverifiedBanner() {
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-amber-200/80 truncate">
-                Hemos enviado un enlace a <strong className="text-white font-mono">{user.email}</strong>. Confírmalo para activar telemetría y mediciones.
+                {tr("Hemos enviado un enlace a")} <strong className="text-white font-mono">{user.email}</strong>{tr(". Confírmalo para activar telemetría y mediciones.")}
               </p>
             </div>
           </div>

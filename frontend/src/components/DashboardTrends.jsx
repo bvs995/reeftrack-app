@@ -31,6 +31,7 @@ import {
 import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles } from '../api';
 import { getProfileConfig, getMarineProfile, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import ReefAnalysisCard from './ReefAnalysisCard';
+import { tr } from '../i18nUi';
 
 // Registrar plugins requeridos de Chart.js incluyendo annotationPlugin oficial
 ChartJS.register(
@@ -66,12 +67,12 @@ export default function DashboardTrends({
 
   // 6 Opciones Canónicas de Perfiles para la Barra de Tendencias
   const TRENDS_PROFILES = [
-    { id: 'sps_reef', label: '🪸 Arrecife SPS', key: 'sps_reef' },
-    { id: 'lps_reef', label: '🪸 Arrecife LPS', key: 'lps_reef' },
-    { id: 'mixed_reef', label: '🌊 Mixto', key: 'mixed_reef' },
-    { id: 'fish_only', label: '🐠 Peces Marinos', key: 'fish_only' },
-    { id: 'planted', label: '🌿 Plantado', key: 'planted' },
-    { id: 'freshwater', label: '🐟 Dulce Peces', key: 'freshwater' }
+    { id: 'sps_reef', label: tr("🪸 Arrecife SPS"), key: 'sps_reef' },
+    { id: 'lps_reef', label: tr("🪸 Arrecife LPS"), key: 'lps_reef' },
+    { id: 'mixed_reef', label: tr("🌊 Mixto"), key: 'mixed_reef' },
+    { id: 'fish_only', label: tr("🐠 Peces Marinos"), key: 'fish_only' },
+    { id: 'planted', label: tr("🌿 Plantado"), key: 'planted' },
+    { id: 'freshwater', label: tr("🐟 Dulce Peces"), key: 'freshwater' }
   ];
 
   const [availableProfiles, setAvailableProfiles] = useState(TRENDS_PROFILES);
@@ -157,61 +158,61 @@ export default function DashboardTrends({
       salinidad: profileConfig.isMarine ? null : null,
       ammonia: null,
       nitrite: null,
-      tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : 'Estable'}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : 'Estable'}.`
+      tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : tr("Estable")}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : tr("Estable")}.`
     };
   }, [effectiveTank, predictions, profileConfig]);
 
   // Listas maestras de parámetros especializadas por perfil
   const parametrosFishOnly = [
-    { id: 'salinidad', key: 'salinity', nombre: 'Salinidad', unidad: '(SG / ppt)' },
-    { id: 'temperatura', key: 'temperature', nombre: 'Temperatura', unidad: '(°C)' },
+    { id: 'salinidad', key: 'salinity', nombre: tr("Salinidad"), unidad: '(SG / ppt)' },
+    { id: 'temperatura', key: 'temperature', nombre: tr("Temperatura"), unidad: '(°C)' },
     { id: 'ph', key: 'ph', nombre: 'pH', unidad: '' },
-    { id: 'nitratos', key: 'nitrate', nombre: 'Nitratos', unidad: '(NO3 ppm)' },
-    { id: 'fosfatos', key: 'phosphate', nombre: 'Fosfatos', unidad: '(PO4 ppm)' },
-    { id: 'amoniaco', key: 'ammonia', nombre: 'Amoníaco', unidad: '(NH3)' },
-    { id: 'nitritos', key: 'nitrite', nombre: 'Nitritos', unidad: '(NO2)' },
-    { id: 'alcalinidad', key: 'kh', nombre: 'Alcalinidad', unidad: '(dKH - opcional)' }
+    { id: 'nitratos', key: 'nitrate', nombre: tr("Nitratos"), unidad: '(NO3 ppm)' },
+    { id: 'fosfatos', key: 'phosphate', nombre: tr("Fosfatos"), unidad: '(PO4 ppm)' },
+    { id: 'amoniaco', key: 'ammonia', nombre: tr("Amoníaco"), unidad: '(NH3)' },
+    { id: 'nitritos', key: 'nitrite', nombre: tr("Nitritos"), unidad: '(NO2)' },
+    { id: 'alcalinidad', key: 'kh', nombre: tr("Alcalinidad"), unidad: tr("(dKH - opcional)") }
   ];
 
   const parametrosReefBasicos = [
-    { id: 'salinidad', key: 'salinity', nombre: 'Salinidad', unidad: '(SG / ppt)' },
-    { id: 'temperatura', key: 'temperature', nombre: 'Temperatura', unidad: '(°C)' },
+    { id: 'salinidad', key: 'salinity', nombre: tr("Salinidad"), unidad: '(SG / ppt)' },
+    { id: 'temperatura', key: 'temperature', nombre: tr("Temperatura"), unidad: '(°C)' },
     { id: 'ph', key: 'ph', nombre: 'pH', unidad: '' },
-    { id: 'alcalinidad', key: 'kh', nombre: 'Alcalinidad', unidad: '(dKH)' },
-    { id: 'calcio', key: 'calcium', nombre: 'Calcio', unidad: '(Ca ppm)' },
-    { id: 'magnesio', key: 'magnesium', nombre: 'Magnesio', unidad: '(Mg ppm)' },
-    { id: 'nitratos', key: 'nitrate', nombre: 'Nitratos', unidad: '(NO3 ppm)' },
-    { id: 'fosfatos', key: 'phosphate', nombre: 'Fosfatos', unidad: '(PO4 ppm)' },
-    { id: 'amoniaco', key: 'ammonia', nombre: 'Amoníaco', unidad: '(NH3)' },
-    { id: 'nitritos', key: 'nitrite', nombre: 'Nitritos', unidad: '(NO2)' }
+    { id: 'alcalinidad', key: 'kh', nombre: tr("Alcalinidad"), unidad: '(dKH)' },
+    { id: 'calcio', key: 'calcium', nombre: tr("Calcio"), unidad: '(Ca ppm)' },
+    { id: 'magnesio', key: 'magnesium', nombre: tr("Magnesio"), unidad: '(Mg ppm)' },
+    { id: 'nitratos', key: 'nitrate', nombre: tr("Nitratos"), unidad: '(NO3 ppm)' },
+    { id: 'fosfatos', key: 'phosphate', nombre: tr("Fosfatos"), unidad: '(PO4 ppm)' },
+    { id: 'amoniaco', key: 'ammonia', nombre: tr("Amoníaco"), unidad: '(NH3)' },
+    { id: 'nitritos', key: 'nitrite', nombre: tr("Nitritos"), unidad: '(NO2)' }
   ];
 
   const parametrosTraza = [
-    { id: 'potasio', key: 'potassium', nombre: 'Potasio', unidad: '(K ppm)' },
-    { id: 'estroncio', key: 'strontium', nombre: 'Estroncio', unidad: '(Sr ppm)' },
-    { id: 'yodo', key: 'iodine', nombre: 'Yodo', unidad: '(I ppm)' },
-    { id: 'hierro', key: 'iron', nombre: 'Hierro', unidad: '(Fe ppm)' }
+    { id: 'potasio', key: 'potassium', nombre: tr("Potasio"), unidad: '(K ppm)' },
+    { id: 'estroncio', key: 'strontium', nombre: tr("Estroncio"), unidad: '(Sr ppm)' },
+    { id: 'yodo', key: 'iodine', nombre: tr("Yodo"), unidad: '(I ppm)' },
+    { id: 'hierro', key: 'iron', nombre: tr("Hierro"), unidad: '(Fe ppm)' }
   ];
 
   const parametrosDulcePeces = [
     { id: 'ph', key: 'ph', nombre: 'pH', unidad: '' },
-    { id: 'temperatura', key: 'temperature', nombre: 'Temperatura', unidad: '(°C)' },
-    { id: 'amoniaco', key: 'ammonia', nombre: 'Amoníaco', unidad: '(NH3)' },
-    { id: 'nitritos', key: 'nitrite', nombre: 'Nitritos', unidad: '(NO2)' },
-    { id: 'nitratos', key: 'nitrate', nombre: 'Nitratos', unidad: '(NO3 ppm)' },
-    { id: 'gh', key: 'gh_dgh', nombre: 'Dureza General', unidad: '(GH)' }
+    { id: 'temperatura', key: 'temperature', nombre: tr("Temperatura"), unidad: '(°C)' },
+    { id: 'amoniaco', key: 'ammonia', nombre: tr("Amoníaco"), unidad: '(NH3)' },
+    { id: 'nitritos', key: 'nitrite', nombre: tr("Nitritos"), unidad: '(NO2)' },
+    { id: 'nitratos', key: 'nitrate', nombre: tr("Nitratos"), unidad: '(NO3 ppm)' },
+    { id: 'gh', key: 'gh_dgh', nombre: tr("Dureza General"), unidad: '(GH)' }
   ];
 
   const parametrosPlantado = [
     { id: 'ph', key: 'ph', nombre: 'pH', unidad: '' },
-    { id: 'temperatura', key: 'temperature', nombre: 'Temperatura', unidad: '(°C)' },
-    { id: 'alcalinidad', key: 'kh', nombre: 'Alcalinidad', unidad: '(dKH)' },
-    { id: 'nitratos', key: 'nitrate', nombre: 'Nitrógeno', unidad: '(NO3 ppm)' },
-    { id: 'fosfatos', key: 'phosphate', nombre: 'Fósforo', unidad: '(PO4 ppm)' },
-    { id: 'gh', key: 'gh_dgh', nombre: 'Dureza (GH)', unidad: '(dGH)' },
-    { id: 'potasio', key: 'potassium', nombre: 'Potasio', unidad: '(K ppm)' },
-    { id: 'hierro', key: 'iron', nombre: 'Hierro', unidad: '(Fe ppm)' },
-    { id: 'co2', key: 'co2', nombre: 'CO2 disuelto', unidad: '(ppm)' }
+    { id: 'temperatura', key: 'temperature', nombre: tr("Temperatura"), unidad: '(°C)' },
+    { id: 'alcalinidad', key: 'kh', nombre: tr("Alcalinidad"), unidad: '(dKH)' },
+    { id: 'nitratos', key: 'nitrate', nombre: tr("Nitrógeno"), unidad: '(NO3 ppm)' },
+    { id: 'fosfatos', key: 'phosphate', nombre: tr("Fósforo"), unidad: '(PO4 ppm)' },
+    { id: 'gh', key: 'gh_dgh', nombre: tr("Dureza (GH)"), unidad: '(dGH)' },
+    { id: 'potasio', key: 'potassium', nombre: tr("Potasio"), unidad: '(K ppm)' },
+    { id: 'hierro', key: 'iron', nombre: tr("Hierro"), unidad: '(Fe ppm)' },
+    { id: 'co2', key: 'co2', nombre: tr("CO2 disuelto"), unidad: '(ppm)' }
   ];
 
   // Lógica de ruteo estricta según el perfil activo
@@ -313,7 +314,7 @@ export default function DashboardTrends({
         salinity: profileConfig.isMarine ? null : null,
         ammonia: null,
         nitrite: null,
-        tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : 'Estable'}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : 'Estable'}.`
+        tendencia_reciente: `Biotipo activo: ${profileConfig.name}. Consumo KH: ${alk?.daily_consumption_rate ? alk.daily_consumption_rate.toFixed(2) + ' dKH/d' : tr("Estable")}. Acumulación NO3: ${wc?.daily_accumulation_rate ? wc.daily_accumulation_rate.toFixed(2) + ' ppm/d' : tr("Estable")}.`
       };
       // El servidor usa los últimos valores reales del acuario; el payload local queda solo
       // como respaldo si no hay acuario guardado.
@@ -362,8 +363,8 @@ export default function DashboardTrends({
     alcalinidad: {
       key: 'alkalinity_dkh',
       code: 'kh',
-      name: 'Alcalinidad (dKH)',
-      shortName: 'Alcalinidad',
+      name: tr("Alcalinidad (dKH)"),
+      shortName: tr("Alcalinidad"),
       unit: 'dKH',
       safeMin: 7.5,
       safeMax: 9.0,
@@ -374,8 +375,8 @@ export default function DashboardTrends({
     calcio: {
       key: 'calcium_ppm',
       code: 'calcium',
-      name: 'Calcio (Ca)',
-      shortName: 'Calcio',
+      name: tr("Calcio (Ca)"),
+      shortName: tr("Calcio"),
       unit: 'ppm',
       safeMin: 400.0,
       safeMax: 450.0,
@@ -386,8 +387,8 @@ export default function DashboardTrends({
     magnesio: {
       key: 'magnesium_ppm',
       code: 'magnesium',
-      name: 'Magnesio (Mg)',
-      shortName: 'Magnesio',
+      name: tr("Magnesio (Mg)"),
+      shortName: tr("Magnesio"),
       unit: 'ppm',
       safeMin: 1280.0,
       safeMax: 1420.0,
@@ -398,8 +399,8 @@ export default function DashboardTrends({
     salinidad: {
       key: 'salinity_ppt',
       code: 'salinity',
-      name: 'Salinidad (SG / ppt)',
-      shortName: 'Salinidad',
+      name: tr("Salinidad (SG / ppt)"),
+      shortName: tr("Salinidad"),
       unit: 'SG / ppt',
       safeMin: 1.024,
       safeMax: 1.026,
@@ -410,8 +411,8 @@ export default function DashboardTrends({
     fosfatos: {
       key: 'phosphate_ppm',
       code: 'phosphate',
-      name: 'Fosfatos (PO4)',
-      shortName: 'Fosfatos',
+      name: tr("Fosfatos (PO4)"),
+      shortName: tr("Fosfatos"),
       unit: 'ppm',
       safeMin: 0.02,
       safeMax: 0.08,
@@ -424,8 +425,8 @@ export default function DashboardTrends({
     nitratos: {
       key: 'nitrate_ppm',
       code: 'nitrate',
-      name: 'Nitratos (NO3)',
-      shortName: 'Nitratos',
+      name: tr("Nitratos (NO3)"),
+      shortName: tr("Nitratos"),
       unit: 'ppm',
       safeMin: 2.0,
       safeMax: 20.0,
@@ -450,8 +451,8 @@ export default function DashboardTrends({
     amoniaco: {
       key: 'ammonia_ppm',
       code: 'ammonia',
-      name: 'Amoníaco (NH3)',
-      shortName: 'Amoníaco',
+      name: tr("Amoníaco (NH3)"),
+      shortName: tr("Amoníaco"),
       unit: 'ppm',
       safeMin: 0.0,
       safeMax: 0.02,
@@ -464,8 +465,8 @@ export default function DashboardTrends({
     nitritos: {
       key: 'nitrite_ppm',
       code: 'nitrite',
-      name: 'Nitritos (NO2)',
-      shortName: 'Nitritos',
+      name: tr("Nitritos (NO2)"),
+      shortName: tr("Nitritos"),
       unit: 'ppm',
       safeMin: 0.0,
       safeMax: 0.05,
@@ -478,8 +479,8 @@ export default function DashboardTrends({
     temperatura: {
       key: 'temperatura',
       code: 'temperature',
-      name: 'Temperatura (°C)',
-      shortName: 'Temperatura',
+      name: tr("Temperatura (°C)"),
+      shortName: tr("Temperatura"),
       unit: '°C',
       safeMin: 24.0,
       safeMax: 26.0,
@@ -494,8 +495,8 @@ export default function DashboardTrends({
     potasio: {
       key: 'potassium_ppm',
       code: 'k',
-      name: 'Potasio (K ppm)',
-      shortName: 'Potasio',
+      name: tr("Potasio (K ppm)"),
+      shortName: tr("Potasio"),
       unit: 'ppm',
       safeMin: 380.0,
       safeMax: 420.0,
@@ -508,8 +509,8 @@ export default function DashboardTrends({
     estroncio: {
       key: 'strontium_ppm',
       code: 'sr',
-      name: 'Estroncio (Sr ppm)',
-      shortName: 'Estroncio',
+      name: tr("Estroncio (Sr ppm)"),
+      shortName: tr("Estroncio"),
       unit: 'ppm',
       safeMin: 8.0,
       safeMax: 10.0,
@@ -522,8 +523,8 @@ export default function DashboardTrends({
     yodo: {
       key: 'iodine_ppm',
       code: 'i',
-      name: 'Yodo (I ppm)',
-      shortName: 'Yodo',
+      name: tr("Yodo (I ppm)"),
+      shortName: tr("Yodo"),
       unit: 'ppm',
       safeMin: 0.03,
       safeMax: 0.06,
@@ -536,8 +537,8 @@ export default function DashboardTrends({
     hierro: {
       key: 'iron_ppm',
       code: 'fe',
-      name: 'Hierro (Fe ppm)',
-      shortName: 'Hierro',
+      name: tr("Hierro (Fe ppm)"),
+      shortName: tr("Hierro"),
       unit: 'ppm',
       safeMin: 0.001,
       safeMax: 0.005,
@@ -552,8 +553,8 @@ export default function DashboardTrends({
     gh: {
       key: 'gh_dgh',
       code: 'gh_dgh',
-      name: 'Dureza General (GH)',
-      shortName: 'Dureza General',
+      name: tr("Dureza General (GH)"),
+      shortName: tr("Dureza General"),
       unit: 'dGH',
       safeMin: 4.0,
       safeMax: 10.0,
@@ -566,7 +567,7 @@ export default function DashboardTrends({
     kh: {
       key: 'kh',
       code: 'kh',
-      name: 'Dureza (KH)',
+      name: tr("Dureza (KH)"),
       shortName: 'KH',
       unit: 'dKH',
       safeMin: 3.0,
@@ -580,7 +581,7 @@ export default function DashboardTrends({
     co2: {
       key: 'co2_ppm',
       code: 'co2',
-      name: 'CO2 disuelto (ppm)',
+      name: tr("CO2 disuelto (ppm)"),
       shortName: 'CO2',
       unit: 'ppm',
       safeMin: 15.0,
@@ -721,13 +722,13 @@ export default function DashboardTrends({
             if (delta >= 0.5) {
               alerts.push({
                 type: 'critical',
-                title: 'Alerta Crítica: Oscilación Brusca de KH en SPS',
+                title: tr("Alerta Crítica: Oscilación Brusca de KH en SPS"),
                 message: `Variación de ${delta.toFixed(2)} dKH en las últimas 24h (de ${prevKh} a ${latestKh}). Alto riesgo de necrosis tisular rápida o lenta (RTN/STN) en corales SPS.`
               });
             } else if (delta >= 0.3) {
               alerts.push({
                 type: 'warning',
-                title: 'Advertencia: Inestabilidad de KH en SPS',
+                title: tr("Advertencia: Inestabilidad de KH en SPS"),
                 message: `Variación de ${delta.toFixed(2)} dKH en 24h. La estabilidad diaria es vital para SPS; mantén la fluctuación menor a 0.3 dKH.`
               });
             }
@@ -735,13 +736,13 @@ export default function DashboardTrends({
             if (delta >= 0.5) {
               alerts.push({
                 type: 'critical',
-                title: 'Alerta Crítica: Oscilación de KH en Arrecife Mixto',
+                title: tr("Alerta Crítica: Oscilación de KH en Arrecife Mixto"),
                 message: `Variación de ${delta.toFixed(2)} dKH en 24h (de ${prevKh} a ${latestKh}). Supera el límite de seguridad (0.5 dKH) para corales duros.`
               });
             } else if (delta >= 0.4) {
               alerts.push({
                 type: 'warning',
-                title: 'Advertencia: Fluctuación de KH en Arrecife Mixto',
+                title: tr("Advertencia: Fluctuación de KH en Arrecife Mixto"),
                 message: `Variación de ${delta.toFixed(2)} dKH en 24h. Límite sugerido de 0.4 dKH/día para balancear blandos, LPS y SPS.`
               });
             }
@@ -749,7 +750,7 @@ export default function DashboardTrends({
             if (delta >= 0.6) {
               alerts.push({
                 type: 'warning',
-                title: 'Advertencia: Oscilación de KH en LPS',
+                title: tr("Advertencia: Oscilación de KH en LPS"),
                 message: `Variación de ${delta.toFixed(2)} dKH en 24h. Se recomienda no exceder 0.6 dKH/día para proteger los pólipos carnosos.`
               });
             }
@@ -757,7 +758,7 @@ export default function DashboardTrends({
             if (delta >= 1.0) {
               alerts.push({
                 type: 'warning',
-                title: 'Advertencia: Variación diaria de KH en Corales Blandos',
+                title: tr("Advertencia: Variación diaria de KH en Corales Blandos"),
                 message: `Variación de ${delta.toFixed(2)} dKH en 24h. Mantener por debajo de 1.0 dKH/día.`
               });
             }
@@ -777,20 +778,20 @@ export default function DashboardTrends({
         if (profile.id === 'soft_reef') {
           alerts.push({
             type: 'warning',
-            title: 'Aviso: Nutrientes en 0.00 ppm',
+            title: tr("Aviso: Nutrientes en 0.00 ppm"),
             message: `Nivel detectado en 0 ppm (${zeroNo3 && zeroPo4 ? 'NO3 y PO4' : zeroNo3 ? 'NO3' : 'PO4'}). Los corales blandos prosperan mejor con nutrientes detectables.`
           });
         } else if (profile.id === 'lps_reef') {
           alerts.push({
             type: 'critical',
-            title: 'Alerta de Inanición: Nutrientes en Cero (0.00 ppm)',
-            message: `Se detectó ${zeroNo3 && zeroPo4 ? 'NO3 y PO4 en 0.00 ppm' : zeroNo3 ? 'NO3 en 0.00 ppm' : 'PO4 en 0.00 ppm'}. Riesgo inminente de encogimiento y pérdida de tejido en corales LPS por inanición.`
+            title: tr("Alerta de Inanición: Nutrientes en Cero (0.00 ppm)"),
+            message: `Se detectó ${zeroNo3 && zeroPo4 ? 'NO3 y PO4 en 0.00 ppm' : zeroNo3 ? 'NO3 en 0.00 ppm' : tr("PO4 en 0.00 ppm")}. Riesgo inminente de encogimiento y pérdida de tejido en corales LPS por inanición.`
           });
         } else {
           alerts.push({
             type: 'critical',
-            title: 'Alerta de Piso Nutricional: Nutrientes en Cero (0.00 ppm)',
-            message: `Se detectó ${zeroNo3 && zeroPo4 ? 'NO3 y PO4 en 0.00 ppm' : zeroNo3 ? 'NO3 en 0.00 ppm' : 'PO4 en 0.00 ppm'}. Riesgo inminente de blanqueamiento coralino y brote oportunista de dinoflagelados.`
+            title: tr("Alerta de Piso Nutricional: Nutrientes en Cero (0.00 ppm)"),
+            message: `Se detectó ${zeroNo3 && zeroPo4 ? 'NO3 y PO4 en 0.00 ppm' : zeroNo3 ? 'NO3 en 0.00 ppm' : tr("PO4 en 0.00 ppm")}. Riesgo inminente de blanqueamiento coralino y brote oportunista de dinoflagelados.`
           });
         }
       }
@@ -802,8 +803,8 @@ export default function DashboardTrends({
       if (po4Method === 'drop_kit') {
         alerts.push({
           type: 'info',
-          title: 'Recomendación de Resolución: Fotómetro ULR',
-          message: 'Has registrado fosfato con kit de gotas. En acuarios de arrecife sensibles, se recomienda fotómetro digital de rango ultra bajo (ej. Hanna ULR HI774/HI736) o test ICP debido a la baja resolución de las gotas por debajo de 0.05 ppm.'
+          title: tr("Recomendación de Resolución: Fotómetro ULR"),
+          message: tr("Has registrado fosfato con kit de gotas. En acuarios de arrecife sensibles, se recomienda fotómetro digital de rango ultra bajo (ej. Hanna ULR HI774/HI736) o test ICP debido a la baja resolución de las gotas por debajo de 0.05 ppm.")
         });
       }
     }
@@ -812,8 +813,8 @@ export default function DashboardTrends({
     if (enabledRules.flow_tissue_warning && rawTank?.flow_profile === 'high_turbulent') {
       alerts.push({
         type: 'warning',
-        title: 'Precaución de Flujo: Tejido Carnoso LPS',
-        message: 'El flujo configurado es muy alto/turbulento. En acuarios con predominancia LPS, un chorro laminar directo puede rasgar o retraer permanentemente el tejido carnoso de Euphyllias y Torch.'
+        title: tr("Precaución de Flujo: Tejido Carnoso LPS"),
+        message: tr("El flujo configurado es muy alto/turbulento. En acuarios con predominancia LPS, un chorro laminar directo puede rasgar o retraer permanentemente el tejido carnoso de Euphyllias y Torch.")
       });
     }
 
@@ -821,8 +822,8 @@ export default function DashboardTrends({
     if (enabledRules.automated_dosing_suggestion && ['water_changes', 'manual_dosing'].includes(rawTank?.dosing_method)) {
       alerts.push({
         type: 'info',
-        title: 'Optimización de Estabilidad: Dosificación Automatizada',
-        message: 'Para acuarios de arrecife con alta demanda de calcificación, se sugiere migrar a bombas peristálticas (Balling) o reactor de calcio para evitar fluctuaciones bruscas de KH y Ca.'
+        title: tr("Optimización de Estabilidad: Dosificación Automatizada"),
+        message: tr("Para acuarios de arrecife con alta demanda de calcificación, se sugiere migrar a bombas peristálticas (Balling) o reactor de calcio para evitar fluctuaciones bruscas de KH y Ca.")
       });
     }
 
@@ -1024,9 +1025,9 @@ export default function DashboardTrends({
 
   const localSlope = trend.slope;
   const trendMessage =
-    trend.reason === 'insufficient' ? `Faltan mediciones (${validReadings.length}/3)` :
-    trend.reason === 'noisy' ? 'Tendencia no concluyente' :
-    trend.reason === 'too_close' ? 'Mediciones muy juntas' : '--';
+    trend.reason === 'insufficient' ? `${tr('Faltan mediciones')} (${validReadings.length}/3)` :
+    trend.reason === 'noisy' ? tr('Tendencia no concluyente') :
+    trend.reason === 'too_close' ? tr('Mediciones muy juntas') : '--';
 
   // Configurar datasets de Chart.js con la zona segura sombreada y línea punteada de 3 días
   const chartData = useMemo(() => {
@@ -1251,7 +1252,7 @@ export default function DashboardTrends({
                       isWarn ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
                       'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                     }`}>
-                      {isCrit ? 'Alerta Crítica' : isWarn ? 'Advertencia' : 'Recomendación'}
+                      {isCrit ? 'Alerta Crítica' : isWarn ? 'Advertencia' : tr("Recomendación")}
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">{alert.message}</p>
@@ -1280,15 +1281,15 @@ export default function DashboardTrends({
                   </span>
                 </div>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400 font-bold">
-                  No Aplicable
+                  {tr("No Aplicable")}
                 </span>
               </div>
               <div className="bg-marine-950/80 p-3.5 rounded-2xl border border-marine-800 space-y-1">
                 <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
-                  En acuarios de <strong>Solo Peces (FOWLR)</strong> no hay consumo de carbonatos por corales duros.
+                  {tr("En acuarios de")} <strong>{tr("Solo Peces (FOWLR)")}</strong> {tr("no hay consumo de carbonatos por corales duros.")}
                 </p>
                 <p className="text-xs text-slate-400">
-                  La alcalinidad actúa únicamente como colchón buffer para estabilizar el pH entre 8.0 y 8.3. No se requiere dosificación calculada de KH.
+                  {tr("La alcalinidad actúa únicamente como colchón buffer para estabilizar el pH entre 8.0 y 8.3. No se requiere dosificación calculada de KH.")}
                 </p>
               </div>
             </div>
@@ -1480,7 +1481,7 @@ export default function DashboardTrends({
                     : 'text-slate-400 hover:text-slate-200 hover:bg-marine-900/60 border border-transparent'
                 }`}
               >
-                <span>{tipoItem.label}</span>
+                <span>{tr(tipoItem.label)}</span>
               </button>
             );
           })}
@@ -1524,7 +1525,7 @@ export default function DashboardTrends({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>{showTraceElements ? 'Ocultar Traza' : '✨ Elementos Traza (K, Sr, I, Fe)'}</span>
+              <span>{showTraceElements ? 'Ocultar Traza' : tr("✨ Elementos Traza (K, Sr, I, Fe)")}</span>
             </button>
           )}
         </div>
@@ -1538,16 +1539,16 @@ export default function DashboardTrends({
             <h2 className="text-2xl font-bold text-white flex items-center flex-wrap gap-y-2">
               {currentParam.name}{' '}
               <span className="ml-3 text-xs bg-emerald-900/50 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-800 font-semibold">
-                Zona Segura:{' '}
+                {tr('Zona Segura:')}{' '}
                 {currentParam.safeMax === 0
-                  ? '0 (sin trazas)'
+                  ? tr('0 (sin trazas)')
                   : currentParam.safeMin !== undefined && currentParam.safeMin !== null
                   ? `${currentParam.safeMin} - ${currentParam.safeMax}`
                   : `< ${currentParam.safeMax}`}{' '}
                 {currentParam.unit}
               </span>
             </h2>
-            <p className="text-sm text-gray-400 mt-1">Serie histórica con franja verde de rango seguro y proyección punteada a 3 días.</p>
+            <p className="text-sm text-gray-400 mt-1">{tr("Serie histórica con franja verde de rango seguro y proyección punteada a 3 días.")}</p>
           </div>
           
           {/* Grupo de Acciones */}
@@ -1560,7 +1561,7 @@ export default function DashboardTrends({
               }}
               className="bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-bold py-2 px-4 rounded-lg flex items-center transition-colors active:scale-95"
             >
-              <span>📷 Escanear / Registrar</span>
+              <span>{tr("📷 Escanear / Registrar")}</span>
             </button>
             
             {/* NUEVO: Botón de IA integrado en la cabecera */}
@@ -1570,11 +1571,11 @@ export default function DashboardTrends({
               className="bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-2 px-4 rounded-lg flex items-center shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all active:scale-95"
             >
               <img src="/robot-fish.jpg" alt="IA" className="w-5 h-5 mr-2 rounded border border-slate-900/20 object-cover" />
-              Analizar con IA
+              {tr("Analizar con IA")}
             </button>
 
             <div className="bg-marine-950 px-3.5 py-2 rounded-xl border border-marine-800 text-right hidden lg:block">
-              <span className="block text-[10px] font-black uppercase text-slate-400">Pendiente Diaria</span>
+              <span className="block text-[10px] font-black uppercase text-slate-400">{tr("Pendiente Diaria")}</span>
               <span className={`text-sm font-black flex items-center justify-end gap-1 ${
                 localSlope < 0 ? 'text-amber-400' : 'text-cyan-400'
               }`}>
@@ -1590,7 +1591,7 @@ export default function DashboardTrends({
             </div>
 
             <div className="bg-marine-950 px-3.5 py-2 rounded-xl border border-marine-800 text-right hidden lg:block">
-              <span className="block text-[10px] font-black uppercase text-slate-400">Proyección +3 Días</span>
+              <span className="block text-[10px] font-black uppercase text-slate-400">{tr("Proyección +3 Días")}</span>
               <span className="text-sm font-black text-white">
                 {trend.conclusive && validReadings.length > 0
                   ? `${Math.max(0, (getReadingValue(validReadings[validReadings.length - 1], currentParam.key) ?? getReadingValue(validReadings[validReadings.length - 1], activeParam) ?? 0) + localSlope * 3).toFixed(2)} ${currentParam.unit}`
@@ -1612,12 +1613,12 @@ export default function DashboardTrends({
           {loading ? (
             <div className="h-full flex items-center justify-center text-slate-400 gap-2">
               <Activity className="w-6 h-6 animate-spin text-cyan-400" />
-              <span className="text-xs font-semibold">Generando proyección matemática...</span>
+              <span className="text-xs font-semibold">{tr("Generando proyección matemática...")}</span>
             </div>
           ) : !chartData ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
               <Info className="w-8 h-8 text-slate-500" />
-              <p className="text-xs font-semibold">No hay mediciones registradas para {currentParam.name}.</p>
+              <p className="text-xs font-semibold">{tr('No hay mediciones registradas para')} {currentParam.name}.</p>
             </div>
           ) : (
             <Line data={chartData} options={chartOptions} />
@@ -1629,17 +1630,17 @@ export default function DashboardTrends({
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-cyan-400" />
-              <span className="text-slate-300 font-semibold">Medición Real</span>
+              <span className="text-slate-300 font-semibold">{tr("Medición Real")}</span>
             </div>
             {trend.conclusive && (
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 border-t-2 border-dashed border-amber-400" />
-                <span className="text-slate-300 font-semibold">Proyección Punteada (+3 días)</span>
+                <span className="text-slate-300 font-semibold">{tr("Proyección Punteada (+3 días)")}</span>
               </div>
             )}
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40" />
-              <span className="text-slate-300 font-semibold">Zona de Rango Seguro</span>
+              <span className="text-slate-300 font-semibold">{tr("Zona de Rango Seguro")}</span>
             </div>
           </div>
 
@@ -1648,7 +1649,7 @@ export default function DashboardTrends({
             className="flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-cyan-300 transition"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Actualizar Gráfica</span>
+            <span>{tr("Actualizar Gráfica")}</span>
           </button>
         </div>
       </div>

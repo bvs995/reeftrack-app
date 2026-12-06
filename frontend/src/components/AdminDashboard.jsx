@@ -29,6 +29,7 @@ import {
   Calendar,
   Lock
 } from 'lucide-react';
+import { tr } from '../i18nUi';
 
 export default function AdminDashboard({ onBackToDashboard, defaultVolume }) {
   const { t, i18n } = useTranslation();
@@ -484,7 +485,7 @@ export default function AdminDashboard({ onBackToDashboard, defaultVolume }) {
                               </span>
                               {isCurrent && (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
-                                  TÚ
+                                  {tr('TÚ')}
                                 </span>
                               )}
                             </div>
@@ -547,11 +548,11 @@ export default function AdminDashboard({ onBackToDashboard, defaultVolume }) {
                       {/* Acuarios & Mediciones */}
                       <td className="py-4 px-3">
                         <div className="flex items-center gap-3">
-                          <span className="flex items-center gap-1 text-slate-300 font-bold" title="Acuarios registrados">
+                          <span className="flex items-center gap-1 text-slate-300 font-bold" title={tr("Acuarios registrados")}>
                             <Droplets className="w-3.5 h-3.5 text-cyan-400" />
                             {u.tank_count || 0}
                           </span>
-                          <span className="flex items-center gap-1 text-slate-400 text-xs" title="Mediciones registradas">
+                          <span className="flex items-center gap-1 text-slate-400 text-xs" title={tr("Mediciones registradas")}>
                             <Activity className="w-3.5 h-3.5 text-slate-500" />
                             {u.measurement_count || 0}
                           </span>

@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, RefreshCw, Bell, User, LogIn, Globe, ShieldCheck, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18nUi';
 
 export default function Navbar({
   tanks,
@@ -63,7 +64,7 @@ export default function Navbar({
               <h1 className="text-xl font-bold text-white tracking-tight">AquaReef</h1>
               <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/50 border border-cyan-800/80 px-1.5 py-0.5 rounded-full uppercase">PWA</span>
             </div>
-            <p className="text-xs text-gray-400 hidden sm:block">Gestión Predictiva Multi-Usuario para Acuarios de Arrecife</p>
+            <p className="text-xs text-gray-400 hidden sm:block">{tr("Gestión Predictiva Multi-Usuario para Acuarios de Arrecife")}</p>
           </div>
         </div>
 
@@ -97,12 +98,12 @@ export default function Navbar({
                     triggerHaptic();
                     onOpenEditTankModal(activeTank);
                   }}
-                  title="Editar Acuario / Litraje"
-                  aria-label="Editar Acuario / Litraje"
+                  title={tr("Editar Acuario / Litraje")}
+                  aria-label={tr("Editar Acuario / Litraje")}
                   className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 bg-marine-900 hover:bg-cyan-500/20 text-cyan-400 border border-marine-700 hover:border-cyan-400/60 rounded-2xl flex items-center justify-center gap-1.5 transition active:scale-95 shadow-inner"
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                  <span className="hidden lg:inline text-xs font-bold">Editar</span>
+                  <span className="hidden lg:inline text-xs font-bold">{tr("Editar")}</span>
                 </button>
               )}
             </div>
@@ -116,7 +117,7 @@ export default function Navbar({
               <div
                 className="flex items-center bg-marine-900 border border-marine-700/80 rounded-2xl p-1 shadow-inner"
                 role="group"
-                aria-label="Selector de idioma"
+                aria-label={tr("Selector de idioma")}
               >
                 <button
                   type="button"
@@ -167,7 +168,7 @@ export default function Navbar({
                     triggerHaptic();
                     if (onOpenAdmin) onOpenAdmin();
                   }}
-                  title="Panel de Control de Administrador"
+                  title={tr("Panel de Control de Administrador")}
                   className="min-h-[44px] px-3 rounded-2xl bg-gradient-to-r from-amber-500/20 via-cyan-500/20 to-amber-500/10 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-black text-xs flex items-center gap-1.5 shadow-neon-amber transition active:scale-95"
                 >
                   <ShieldCheck className="w-4 h-4 text-amber-400" />
@@ -182,7 +183,7 @@ export default function Navbar({
                     triggerHaptic();
                     if (onOpenSettings) onOpenSettings();
                   }}
-                  title={`Perfil: ${user?.email} (${t('common.free')})`}
+                  title={`${tr('Perfil:')} ${user?.email} (${t('common.free')})`}
                   className="min-h-[44px] px-2.5 sm:px-3 rounded-2xl bg-marine-900 border border-marine-700/80 hover:border-cyan-400/80 flex items-center gap-2 transition active:scale-95"
                 >
                   <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-marine-950 font-black text-xs flex items-center justify-center">
