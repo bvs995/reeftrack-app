@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.latest_values import first_not_none, latest_parameter_values, value_of
 from backend.auth import get_current_user
 from backend.models import (
     User,
@@ -95,13 +96,13 @@ def obtener_analisis_json(
                 data_dict["history_measurements"] = [
                     {
                         "timestamp": m.timestamp.isoformat() if hasattr(m.timestamp, "isoformat") else str(m.timestamp),
-                        "kh": m.kh or m.alkalinity_dkh,
-                        "temperature": m.temperature or m.temperatura,
+                        "kh": value_of(m, "kh"),
+                        "temperature": value_of(m, "temperature"),
                         "ph": m.ph,
-                        "calcium": m.calcium or m.calcium_ppm,
-                        "magnesium": m.magnesium or m.magnesium_ppm,
-                        "nitrate": m.nitrate or m.nitrate_ppm,
-                        "phosphate": m.phosphate or m.phosphate_ppm,
+                        "calcium": value_of(m, "calcium"),
+                        "magnesium": value_of(m, "magnesium"),
+                        "nitrate": value_of(m, "nitrate"),
+                        "phosphate": value_of(m, "phosphate"),
                     }
                     for m in recent_meas
                 ]
@@ -183,15 +184,22 @@ def _analisis_con_historial_impl(target_id: int, request: Request, current_user:
         )
 
     try:
-        ultima_medicion = (
+        # Último valor real de CADA parámetro (no solo de la última medición). Nunca se rellenan
+        # valores faltantes con metas ideales: la IA debe evaluar lo que el usuario midió.
+        mediciones = (
             db.query(Measurement)
             .filter(Measurement.tank_id == target_id, Measurement.user_id == current_user.id)
             .order_by(Measurement.timestamp.desc())
-            .first()
+            .limit(500)
+            .all()
         )
-
-        if not ultima_medicion:
+        ultimos = latest_parameter_values(mediciones)
+        if not mediciones or all(v["value"] is None for v in ultimos.values()):
             raise HTTPException(status_code=404, detail="No se encontraron mediciones para este acuario.")
+        ultima_medicion = mediciones[0]
+
+        def ult(param):
+            return ultimos[param]["value"]
 
         tendencia = obtener_tendencia_ultimas_48h(db, target_id)
 
@@ -231,16 +239,16 @@ def _analisis_con_historial_impl(target_id: int, request: Request, current_user:
             "dosing_method": getattr(tank_obj, "dosing_method", None),
             "lighting_par": getattr(tank_obj, "lighting_par", None),
             "flow_profile": getattr(tank_obj, "flow_profile", None),
-            "ph": ultima_medicion.ph,
-            "kh": getattr(ultima_medicion, "kh", None) or getattr(ultima_medicion, "alkalinity_dkh", None),
-            "calcio": getattr(ultima_medicion, "calcium", None) or getattr(ultima_medicion, "calcium_ppm", None) or getattr(ultima_medicion, "calcio", None),
-            "magnesio": getattr(ultima_medicion, "magnesium", None) or getattr(ultima_medicion, "magnesium_ppm", None) or getattr(ultima_medicion, "magnesio", None),
-            "nitrato": getattr(ultima_medicion, "nitrate", None) or getattr(ultima_medicion, "nitrate_ppm", None) or getattr(ultima_medicion, "nitrato", None),
-            "fosfato": getattr(ultima_medicion, "phosphate", None) or getattr(ultima_medicion, "phosphate_ppm", None) or getattr(ultima_medicion, "fosfato", None),
-            "temperatura": getattr(ultima_medicion, "temperature", None) or getattr(ultima_medicion, "temperatura", None),
-            "salinity": getattr(ultima_medicion, "salinity", None) or getattr(ultima_medicion, "salinity_ppt", None),
-            "ammonia": getattr(ultima_medicion, "ammonia", None),
-            "nitrite": getattr(ultima_medicion, "nitrite", None),
+            "ph": ult("ph"),
+            "kh": ult("kh"),
+            "calcio": ult("calcium"),
+            "magnesio": ult("magnesium"),
+            "nitrato": ult("nitrate"),
+            "fosfato": ult("phosphate"),
+            "temperatura": ult("temperature"),
+            "salinity": ult("salinity"),
+            "ammonia": ult("ammonia"),
+            "nitrite": ult("nitrite"),
             "trace_elements": getattr(ultima_medicion, "trace_elements", None),
             "test_methods": getattr(ultima_medicion, "test_methods", None),
             "tendencia_reciente": tendencia,

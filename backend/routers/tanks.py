@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.latest_values import latest_parameter_values
 from backend.auth import get_current_user
 from backend.models import (
     User,
@@ -338,19 +339,14 @@ def get_tank_analytics(
     visible_f = profile.get("visible_fields", {})
     targets = profile.get("targets", {})
 
-    def latest(*attrs):
-        """Último valor registrado de un parámetro, buscando hacia atrás en todas las mediciones.
+    _ultimos = latest_parameter_values(reversed(measurements))
 
-        Cada medición puede traer solo algunos parámetros (el usuario registra uno a la vez), así
-        que tomar solo la última medición dejaba en blanco todo lo demás. Se compara con None y no
-        con "falsy": un amoníaco o nitrito en 0 es un valor válido, no "sin dato".
-        """
-        for m in reversed(measurements):
-            for attr in attrs:
-                v = getattr(m, attr, None)
-                if v is not None:
-                    return v
-        return None
+    def latest(*attrs):
+        """Último valor registrado del parámetro (ver backend/latest_values.py); 0 es válido."""
+        alias = {"salinity_ppt": "salinity", "temperature": "temperature", "ph": "ph", "magnesium_ppm": "magnesium",
+                 "nitrate_ppm": "nitrate", "phosphate_ppm": "phosphate", "ammonia_ppm": "ammonia",
+                 "nitrite_ppm": "nitrite", "gh_dgh": "gh"}
+        return _ultimos[alias.get(attrs[0], attrs[0])]["value"]
 
     def first_not_none(*vals):
         for v in vals:
