@@ -16,6 +16,7 @@ import { fetchWaterChanges, recordWaterChange, fetchMaintenanceTasks } from '../
 import EquipmentMaintenanceView from './EquipmentMaintenanceView';
 import { getProfileConfig } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
+import { localDateTimeValue } from '../utils/localDateTime';
 
 export default function WaterChangesView({
   tank,
@@ -55,7 +56,7 @@ export default function WaterChangesView({
       const defaultLiters = (tank.volume_liters * 0.2).toFixed(1);
       setVolumeLiters(defaultLiters);
       setPercentage('20');
-      setPerformedAt(new Date().toISOString().slice(0, 16));
+      setPerformedAt(localDateTimeValue());
     }
   }, [tank?.id, analytics]);
 

@@ -9,6 +9,7 @@ import {
 import QuickEntryForm from './QuickEntryForm';
 import { recordMeasurement } from '../api';
 import { tr } from '../i18nUi';
+import { localDateTimeValue } from '../utils/localDateTime';
 
 export default function QuickLogModal({
   isOpen,
@@ -37,7 +38,7 @@ export default function QuickLogModal({
       setSelectedParam(initial);
       setValue(''); // nunca se precarga el valor óptimo: sería registrar una medición que no se hizo
       setNotes('');
-      setMeasuredAt(new Date().toISOString().slice(0, 16));
+      setMeasuredAt(localDateTimeValue());
 
       // Si el usuario abrió el modal tocando un parámetro específico en la tarjeta, abrir modo numpad
       if (preselectedCode) {
