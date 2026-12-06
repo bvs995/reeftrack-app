@@ -338,20 +338,38 @@ def get_tank_analytics(
     visible_f = profile.get("visible_fields", {})
     targets = profile.get("targets", {})
 
-    latest_m = measurements[-1] if measurements else None
+    def latest(*attrs):
+        """Último valor registrado de un parámetro, buscando hacia atrás en todas las mediciones.
+
+        Cada medición puede traer solo algunos parámetros (el usuario registra uno a la vez), así
+        que tomar solo la última medición dejaba en blanco todo lo demás. Se compara con None y no
+        con "falsy": un amoníaco o nitrito en 0 es un valor válido, no "sin dato".
+        """
+        for m in reversed(measurements):
+            for attr in attrs:
+                v = getattr(m, attr, None)
+                if v is not None:
+                    return v
+        return None
+
+    def first_not_none(*vals):
+        for v in vals:
+            if v is not None:
+                return v
+        return None
 
     param_meta = [
-        ("salinity", "salinity", "Salinidad", "SG", (getattr(latest_m, "salinity_ppt", None) if latest_m else None) or (getattr(latest_m, "salinity", None) if latest_m else None), True, None, None, None),
-        ("temp", "temperature", "Temperatura", "°C", (getattr(latest_m, "temperature", None) if latest_m else None) or (getattr(latest_m, "temperatura", None) if latest_m else None), False, None, None, None),
-        ("ph", "ph", "pH", "pH", getattr(latest_m, "ph", None) if latest_m else None, True, None, None, None),
+        ("salinity", "salinity", "Salinidad", "SG", latest("salinity_ppt", "salinity"), True, None, None, None),
+        ("temp", "temperature", "Temperatura", "°C", latest("temperature", "temperatura"), False, None, None, None),
+        ("ph", "ph", "pH", "pH", latest("ph"), True, None, None, None),
         ("dkh", "kh", "Alcalinidad / KH", "dKH", alk.latest_value, True, alk.daily_slope, alk.days_remaining_safe, alk.alert_message),
         ("ca", "calcium", "Calcio (Ca)", "ppm", ca.latest_value, True, ca.daily_slope, ca.days_remaining_safe, ca.alert_message),
-        ("mg", "magnesium", "Magnesio (Mg)", "ppm", (getattr(latest_m, "magnesium_ppm", None) if latest_m else None) or (getattr(latest_m, "magnesium", None) if latest_m else None), False, None, None, None),
-        ("no3", "nitrate", "Nitrato (NO3)", "ppm", wc.current_nitrate_ppm or (getattr(latest_m, "nitrate_ppm", None) if latest_m else None) or (getattr(latest_m, "nitrate", None) if latest_m else None), True, wc.daily_accumulation_rate, wc.days_until_threshold, wc.message),
-        ("po4", "phosphate", "Fosfato (PO4)", "ppm", (getattr(latest_m, "phosphate_ppm", None) if latest_m else None) or (getattr(latest_m, "phosphate", None) if latest_m else None), True, None, None, None),
-        ("ammonia", "ammonia", "Amoníaco (NH3)", "ppm", (getattr(latest_m, "ammonia_ppm", None) if latest_m else None) or (getattr(latest_m, "ammonia", None) if latest_m else None), True, None, None, None),
-        ("nitrite", "nitrite", "Nitrito (NO2)", "ppm", (getattr(latest_m, "nitrite_ppm", None) if latest_m else None) or (getattr(latest_m, "nitrite", None) if latest_m else None), True, None, None, None),
-        ("gh", "gh_dgh", "Dureza General (GH)", "dGH", getattr(latest_m, "gh_dgh", None) if latest_m else None, False, None, None, None),
+        ("mg", "magnesium", "Magnesio (Mg)", "ppm", latest("magnesium_ppm", "magnesium"), False, None, None, None),
+        ("no3", "nitrate", "Nitrato (NO3)", "ppm", first_not_none(wc.current_nitrate_ppm, latest("nitrate_ppm", "nitrate")), True, wc.daily_accumulation_rate, wc.days_until_threshold, wc.message),
+        ("po4", "phosphate", "Fosfato (PO4)", "ppm", latest("phosphate_ppm", "phosphate"), True, None, None, None),
+        ("ammonia", "ammonia", "Amoníaco (NH3)", "ppm", latest("ammonia_ppm", "ammonia"), True, None, None, None),
+        ("nitrite", "nitrite", "Nitrito (NO2)", "ppm", latest("nitrite_ppm", "nitrite"), True, None, None, None),
+        ("gh", "gh_dgh", "Dureza General (GH)", "dGH", latest("gh_dgh"), False, None, None, None),
     ]
 
     params_list = []
