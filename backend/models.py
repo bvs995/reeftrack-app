@@ -586,6 +586,19 @@ class TankUpdateRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    @model_validator(mode="before")
+    @classmethod
+    def accept_type_alias(cls, data: Any) -> Any:
+        """El modal de edición manda el mismo payload que al crear, con `type` como alias de
+        `tank_type`. Se acepta el alias (sin normalizar: los valores inválidos siguen dando 422)
+        y cualquier otro campo desconocido se sigue rechazando."""
+        if isinstance(data, dict) and "type" in data:
+            data = dict(data)
+            alias = data.pop("type")
+            if alias and not data.get("tank_type"):
+                data["tank_type"] = alias
+        return data
+
 TankUpdate = TankUpdateRequest
 AquariumUpdate = TankUpdateRequest
     
