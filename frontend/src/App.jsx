@@ -189,6 +189,9 @@ function AppContent() {
   }, []);
 
   const isEmailVerified = Boolean(user?.email_verified);
+  // Notificaciones = alertas activas del acuario seleccionado (las mismas del Panel).
+  const notificationAlerts = isAuthenticated && isEmailVerified && Array.isArray(analytics?.alerts) ? analytics.alerts : [];
+  const notificationCount = notificationAlerts.length;
 
   // Recargar datos cuando cambia el usuario autenticado
   useEffect(() => {
@@ -325,6 +328,7 @@ function AppContent() {
         }}
         onOpenEditTankModal={handleOpenEditTankModal}
         onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
+        notificationCount={notificationCount}
         onOpenSettings={() => handleSelectTab('settings')}
         onOpenAdmin={() => handleSelectTab('admin')}
         onRefresh={handleDataUpdated}
@@ -481,6 +485,8 @@ function AppContent() {
               {activeTab === 'settings' && (
                 <SettingsView
                   onOpenAuthModal={openAuthModal}
+                  notificationCount={notificationCount}
+                  onOpenNotifications={() => setIsNotificationModalOpen(true)}
                   onOpenAdmin={() => handleSelectTab('admin')}
                 />
               )}
@@ -504,6 +510,7 @@ function AppContent() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         onOpenQuickLog={() => handleOpenQuickLog()}
+        notificationCount={notificationCount}
       />
 
       {/* Quick Log Modal */}
@@ -535,6 +542,13 @@ function AppContent() {
       <NotificationModal
         isOpen={isNotificationModalOpen}
         onClose={() => setIsNotificationModalOpen(false)}
+        alerts={notificationAlerts}
+        tankName={activeTank?.name}
+        onViewAlert={(alert) => {
+          setIsNotificationModalOpen(false);
+          if (alert?.parameter) setSelectedCodeForChart(alert.parameter);
+          handleSelectTab(alert?.parameter ? 'trends' : 'dashboard');
+        }}
       />
 
       {/* Email Verification Status Modal */}
