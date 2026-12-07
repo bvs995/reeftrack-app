@@ -572,6 +572,30 @@ export async function recordWaterChange(tankId, data) {
   return res.json();
 }
 
+export async function updateWaterChange(tankId, waterChangeId, data) {
+  const res = await authFetch(`/tanks/${tankId}/water-changes/${waterChangeId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.detail || 'Error al guardar el cambio de agua');
+  }
+  return res.json();
+}
+
+export async function deleteWaterChange(tankId, waterChangeId) {
+  const res = await authFetch(`/tanks/${tankId}/water-changes/${waterChangeId}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.detail || 'Error al eliminar el cambio de agua');
+  }
+  return true;
+}
+
 // ----------------- MANTENIMIENTO MECÁNICO Y EQUIPO -----------------
 
 export async function fetchMaintenanceTasks(tankId, includeDisabled = true) {

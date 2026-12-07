@@ -10,13 +10,20 @@ import {
   FileText,
   Wrench,
   Check,
-  X
+  X,
+  Pencil,
+  Trash2
 } from 'lucide-react';
-import { fetchWaterChanges, recordWaterChange, fetchMaintenanceTasks } from '../api';
+import { fetchWaterChanges, recordWaterChange, updateWaterChange, deleteWaterChange, fetchMaintenanceTasks } from '../api';
 import EquipmentMaintenanceView from './EquipmentMaintenanceView';
 import { getProfileConfig } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
 import { localDateTimeValue } from '../utils/localDateTime';
+
+// El servidor guarda en UTC; si la fecha llega sin zona (p. ej. con SQLite), leerla como UTC
+// para que mostrar y volver a guardar no la desplace.
+const parseServerDate = (value) =>
+  new Date(typeof value === 'string' && !/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? `${value}Z` : value);
 
 export default function WaterChangesView({
   tank,
@@ -38,6 +45,7 @@ export default function WaterChangesView({
   const [performedAt, setPerformedAt] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState(null); // null = registro nuevo
 
   const triggerHaptic = () => {
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -112,11 +120,77 @@ export default function WaterChangesView({
     );
   };
 
+  const openNewModal = () => {
+    setEditingId(null);
+    setVolumeLiters(tank?.volume_liters ? (tank.volume_liters * 0.2).toFixed(1) : '');
+    setPercentage('20');
+    setPerformedAt(localDateTimeValue());
+    setNotes('');
+    setSelectedTaskIds([]);
+    setShowLogModal(true);
+  };
+
+  const openEditModal = (wc) => {
+    triggerHaptic();
+    setEditingId(wc.id);
+    setVolumeLiters(String(wc.volume_liters ?? ''));
+    setPercentage(wc.percentage !== null && wc.percentage !== undefined ? String(wc.percentage) : '');
+    setPerformedAt(localDateTimeValue(parseServerDate(wc.performed_at)));
+    setNotes(wc.notes || '');
+    setSelectedTaskIds([]);
+    setShowLogModal(true);
+  };
+
+  const closeModal = () => {
+    setShowLogModal(false);
+    setEditingId(null);
+  };
+
+  const afterChange = () => {
+    triggerHaptic();
+    closeModal();
+    setNotes('');
+    setSelectedTaskIds([]);
+    loadHistory();
+    loadTasks();
+    if (onWaterChangeLogged) onWaterChangeLogged();
+  };
+
+  const handleDelete = async () => {
+    if (!editingId) return;
+    if (!window.confirm(tr('¿Eliminar este cambio de agua del historial? No se puede deshacer.'))) return;
+    setSubmitting(true);
+    try {
+      await deleteWaterChange(tank.id, editingId);
+      afterChange();
+    } catch (err) {
+      alert(tr('Error al eliminar el cambio de agua'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!volumeLiters || parseFloat(volumeLiters) <= 0) return;
 
     setSubmitting(true);
+    if (editingId) {
+      try {
+        await updateWaterChange(tank.id, editingId, {
+          volume_liters: parseFloat(volumeLiters),
+          percentage: percentage === '' ? null : parseFloat(percentage),
+          performed_at: performedAt ? new Date(performedAt).toISOString() : undefined,
+          notes: notes
+        });
+        afterChange();
+      } catch (err) {
+        alert(tr('Error al guardar el cambio de agua'));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     try {
       await recordWaterChange(tank.id, {
         volume_liters: parseFloat(volumeLiters),
@@ -208,7 +282,7 @@ export default function WaterChangesView({
           <button
             onClick={() => {
               triggerHaptic();
-              setShowLogModal(true);
+              openNewModal();
             }}
             className="btn-touch-primary whitespace-nowrap w-full sm:w-auto"
           >
@@ -387,6 +461,7 @@ export default function WaterChangesView({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-marine-800 text-slate-400 font-bold">
+                  <th className="py-3 pl-2 pr-1 w-10"><span className="sr-only">{tr("Editar")}</span></th>
                   <th className="py-3 px-3">{tr("Fecha")}</th>
                   <th className="py-3 px-3">{tr("Volumen")}</th>
                   <th className="py-3 px-3">{tr("Porcentaje")}</th>
@@ -395,9 +470,21 @@ export default function WaterChangesView({
               </thead>
               <tbody className="divide-y divide-marine-800/80">
                 {history.map((wc) => {
-                  const d = new Date(wc.performed_at);
+                  const d = parseServerDate(wc.performed_at);
                   return (
                     <tr key={wc.id} className="hover:bg-marine-850/60 transition">
+                      <td className="py-2 pl-2 pr-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(wc)}
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-xl bg-marine-800/80 border border-marine-700 text-slate-300 hover:text-white hover:border-cyan-500/60 text-xs font-bold transition active:scale-95"
+                          aria-label={tr("Editar cambio de agua")}
+                          title={tr("Editar cambio de agua")}
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">{tr("Editar")}</span>
+                        </button>
+                      </td>
                       <td className="py-3 px-3 text-slate-300 font-medium whitespace-nowrap">
                         {d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}{' '}
                         <span className="text-slate-500">
@@ -439,10 +526,10 @@ export default function WaterChangesView({
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center border border-cyan-500/30">
                   <Droplets className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-white text-base">{tr("Registrar Cambio de Agua")}</h3>
+                <h3 className="font-extrabold text-white text-base">{editingId ? tr("Editar Cambio de Agua") : tr("Registrar Cambio de Agua")}</h3>
               </div>
               <button
-                onClick={() => setShowLogModal(false)}
+                onClick={closeModal}
                 className="w-9 h-9 rounded-xl bg-marine-800 text-slate-400 hover:text-white flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
@@ -493,7 +580,7 @@ export default function WaterChangesView({
               </div>
 
               {/* Tareas de mantenimiento asociadas (Opcional) */}
-              {maintenanceTasks.length > 0 && (
+              {!editingId && maintenanceTasks.length > 0 && (
                 <div className="p-3 bg-marine-950/90 border border-marine-800 rounded-2xl space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-cyan-300 flex items-center gap-1.5 uppercase tracking-wider">
@@ -547,9 +634,21 @@ export default function WaterChangesView({
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-3 safe-bottom">
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={submitting}
+                    className="mr-auto inline-flex items-center gap-1.5 min-h-[48px] px-3 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 border border-rose-500/40 text-sm font-bold transition active:scale-95"
+                    aria-label={tr("Eliminar cambio de agua")}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="hidden sm:inline">{tr("Eliminar")}</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowLogModal(false)}
+                  onClick={closeModal}
                   className="btn-touch-secondary flex-1 sm:flex-none"
                 >
                   {tr("Cancelar")}
@@ -559,7 +658,7 @@ export default function WaterChangesView({
                   disabled={submitting}
                   className="btn-touch-primary flex-1 sm:flex-none"
                 >
-                  {submitting ? 'Guardando...' : tr("Guardar Cambio")}
+                  {submitting ? tr('Guardando...') : editingId ? tr("Guardar Corrección") : tr("Guardar Cambio")}
                 </button>
               </div>
             </form>
