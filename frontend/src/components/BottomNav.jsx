@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, LineChart, Plus, Wrench, Settings } from 'lucide-react';
+import NotificationBadge from './NotificationBadge';
 
-export default function BottomNav({ activeTab, onSelectTab, onOpenQuickLog }) {
+export default function BottomNav({ activeTab, onSelectTab, onOpenQuickLog, notificationCount = 0 }) {
   const { t } = useTranslation();
 
   const triggerHaptic = () => {
@@ -18,7 +19,7 @@ export default function BottomNav({ activeTab, onSelectTab, onOpenQuickLog }) {
 
   const rightTabs = [
     { id: 'water', label: t('nav.water'), icon: Wrench },
-    { id: 'settings', label: t('nav.settings'), icon: Settings },
+    { id: 'settings', label: t('nav.settings'), icon: Settings, badge: notificationCount },
   ];
 
   return (
@@ -73,7 +74,7 @@ export default function BottomNav({ activeTab, onSelectTab, onOpenQuickLog }) {
                 triggerHaptic();
                 onSelectTab(tab.id);
               }}
-              className={`min-h-[50px] min-w-[56px] flex flex-col items-center justify-center gap-1 transition-all active:scale-90 ${
+              className={`relative min-h-[50px] min-w-[56px] flex flex-col items-center justify-center gap-1 transition-all active:scale-90 ${
                 isActive
                   ? 'text-cyan-400 font-black'
                   : 'text-slate-400 hover:text-slate-200'
@@ -81,6 +82,7 @@ export default function BottomNav({ activeTab, onSelectTab, onOpenQuickLog }) {
             >
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]' : ''}`} />
               <span className="text-[10px] font-bold">{tab.label}</span>
+              <NotificationBadge count={tab.badge} className="absolute top-0.5 right-2" />
             </button>
           );
         })}

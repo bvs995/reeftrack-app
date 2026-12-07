@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, RefreshCw, Bell, User, LogIn, Globe, ShieldCheck, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18nUi';
+import NotificationBadge from './NotificationBadge';
 
 export default function Navbar({
   tanks,
@@ -11,6 +12,7 @@ export default function Navbar({
   onOpenNewTankModal,
   onOpenEditTankModal,
   onOpenNotificationModal,
+  notificationCount = 0,
   onOpenSettings,
   onOpenAdmin,
   onRefresh,
@@ -62,7 +64,7 @@ export default function Navbar({
           <div>
             <div className="flex items-center space-x-2">
               <h1 className="text-xl font-bold text-white tracking-tight">AquaReef</h1>
-              <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/50 border border-cyan-800/80 px-1.5 py-0.5 rounded-full uppercase">PWA</span>
+              <span className="hidden sm:inline text-[10px] font-bold text-cyan-400 bg-cyan-950/50 border border-cyan-800/80 px-1.5 py-0.5 rounded-full uppercase">PWA</span>
             </div>
             <p className="text-xs text-gray-400 hidden sm:block">{tr("Gestión Predictiva Multi-Usuario para Acuarios de Arrecife")}</p>
           </div>
@@ -80,7 +82,7 @@ export default function Navbar({
                     const selected = tanks.find((t) => t.id === parseInt(e.target.value));
                     if (selected) onSelectTank(selected);
                   }}
-                  className="appearance-none min-h-[40px] sm:min-h-[44px] bg-marine-900 text-slate-100 text-xs sm:text-sm font-bold pl-3 pr-8 sm:pl-3.5 sm:pr-9 py-2 rounded-2xl border border-marine-700 hover:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition shadow-inner max-w-[130px] sm:max-w-none truncate"
+                  className="appearance-none min-h-[40px] sm:min-h-[44px] bg-marine-900 text-slate-100 text-xs sm:text-sm font-bold pl-3 pr-8 sm:pl-3.5 sm:pr-9 py-2 rounded-2xl border border-marine-700 hover:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 cursor-pointer transition shadow-inner max-w-[118px] sm:max-w-none truncate"
                 >
                   {tanks.map((tank) => (
                     <option key={tank.id} value={tank.id}>
@@ -109,8 +111,8 @@ export default function Navbar({
             </div>
           )}
 
-          {/* Grupo de Botones de la Cabecera */}
-          <div className="flex items-center space-x-2">
+          {/* Grupo de Botones de la Cabecera (en el celular no queda ninguno visible) */}
+          <div className="hidden sm:flex items-center space-x-2">
             {/* Oculto en móvil, visible en PC */}
             <div className="hidden md:flex items-center space-x-2">
               {/* Selector Discreto de Idioma (ES / EN) */}
@@ -207,17 +209,18 @@ export default function Navbar({
               )}
             </div>
 
-            {/* Visible siempre (Móvil y PC) */}
+            {/* Solo en pantallas medianas o grandes; en el celular está en Ajustes y en la barra inferior */}
             <button
               onClick={() => {
                 triggerHaptic();
                 if (onOpenNotificationModal) onOpenNotificationModal();
               }}
               title={t('nav.notificationsTitle')}
-              aria-label={t('nav.notificationsTitle')}
-              className="bg-cyan-900/50 hover:bg-cyan-800/60 text-cyan-400 border border-cyan-500/30 p-2 sm:p-2.5 rounded-full flex items-center justify-center transition active:scale-90 shadow-sm"
+              aria-label={notificationCount > 0 ? `${t('nav.notificationsTitle')} (${notificationCount})` : t('nav.notificationsTitle')}
+              className="relative hidden sm:flex bg-cyan-900/50 hover:bg-cyan-800/60 text-cyan-400 border border-cyan-500/30 p-2.5 rounded-full items-center justify-center transition active:scale-90 shadow-sm shrink-0"
             >
               <Bell className="w-5 h-5 text-cyan-400" />
+              <NotificationBadge count={notificationCount} className="absolute -top-1 -right-1" />
             </button>
 
             {/* ELIMINADO: el botón "+" de aquí arriba, ya que existe el botón gigante flotante abajo */}

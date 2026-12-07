@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import PushNotificationSettings from './PushNotificationSettings';
+import NotificationBadge from './NotificationBadge';
 import { exportUserData, deleteUserAccount } from '../api';
 import { buildReportMailto } from '../utils/reportProblem';
 import {
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { tr } from '../i18nUi';
 
-export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
+export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificationCount = 0, onOpenNotifications }) {
   const { t, i18n } = useTranslation();
   const {
     user,
@@ -329,6 +330,21 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin }) {
             </span>
             <span className="text-gray-400">{'>'}</span>
           </button>
+
+          {/* Notificaciones (antes era la campana de la barra superior) */}
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={() => { triggerHaptic(); onOpenNotifications(); }}
+              className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
+            >
+              <span className="flex items-center">{tr("🔔 Notificaciones")}</span>
+              <span className="flex items-center gap-2 text-gray-400">
+                <NotificationBadge count={notificationCount} />
+                {'>'}
+              </span>
+            </button>
+          )}
 
           {/* Opción Idioma */}
           <button 
