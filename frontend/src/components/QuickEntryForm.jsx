@@ -22,6 +22,7 @@ import { saveMeasurement, fetchMeasurements } from '../api';
 import CameraScannerModal from './CameraScannerModal';
 import { getProfileConfig } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
+import { localDateTimeValue } from '../utils/localDateTime';
 
 export default function QuickEntryForm({
   tank = null,
@@ -61,7 +62,7 @@ export default function QuickEntryForm({
 
     // Metadata
     notes: '',
-    timestamp: new Date().toISOString().slice(0, 16)
+    timestamp: localDateTimeValue()
   });
 
   // Métodos de medición para KH y PO4
