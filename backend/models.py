@@ -961,6 +961,15 @@ class WaterChangeCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+class WaterChangeUpdate(BaseModel):
+    """Corrección de un cambio de agua ya registrado: solo se cambian los campos enviados."""
+    volume_liters: Optional[float] = Field(None, gt=0, le=100000.0)
+    percentage: Optional[float] = Field(None, ge=0.0, le=100.0)
+    performed_at: Optional[datetime] = None
+    notes: Optional[str] = Field(None, max_length=1000)
+
+    model_config = ConfigDict(extra="forbid")
+
 class WaterChangeResponse(BaseModel):
     id: int
     tank_id: int

@@ -21,6 +21,7 @@ from backend.models import (
     MaintenanceCompleteRequest,
     WaterChangeResponse,
     WaterChangeCreate,
+    WaterChangeUpdate,
 )
 from backend.maintenance_service import seed_default_maintenance_tasks, task_to_response_dict
 
@@ -538,3 +539,78 @@ def record_aquariums_water_change_legacy_alias(
     db: Session = Depends(get_db)
 ):
     return _record_water_change_impl(tank_id, payload, current_user, db)
+
+
+# ------------------------------------------------------------------------------
+# Corregir o eliminar un cambio de agua del historial
+# ------------------------------------------------------------------------------
+
+def _get_own_water_change(tank_id: int, wc_id: int, current_user: User, db: Session) -> WaterChange:
+    wc = (
+        db.query(WaterChange)
+        .join(Tank, Tank.id == WaterChange.tank_id)
+        .filter(
+            WaterChange.id == wc_id,
+            WaterChange.tank_id == tank_id,
+            Tank.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not wc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cambio de agua no encontrado.")
+    return wc
+
+
+@router.patch(
+    "/api/tanks/{tank_id}/water-changes/{wc_id}",
+    response_model=WaterChangeResponse,
+    summary="Corregir un cambio de agua registrado"
+)
+def update_water_change(
+    tank_id: int,
+    wc_id: int,
+    payload: WaterChangeUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    wc = _get_own_water_change(tank_id, wc_id, current_user, db)
+    sent = payload.model_fields_set
+
+    if "volume_liters" in sent:
+        if payload.volume_liters is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="El volumen es obligatorio.")
+        wc.volume_liters = payload.volume_liters
+    if "percentage" in sent:
+        wc.percentage = payload.percentage
+    if "performed_at" in sent and payload.performed_at is not None:
+        when = payload.performed_at
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        wc.performed_at = when
+    if "notes" in sent:
+        wc.notes = (payload.notes or "").strip() or None
+
+    db.commit()
+    db.refresh(wc)
+    return WaterChangeResponse.model_validate(wc)
+
+
+@router.delete(
+    "/api/tanks/{tank_id}/water-changes/{wc_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar un cambio de agua registrado"
+)
+def delete_water_change(
+    tank_id: int,
+    wc_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    wc = _get_own_water_change(tank_id, wc_id, current_user, db)
+    # Las tareas completadas en ese cambio siguen contando; solo se quita el vínculo.
+    db.query(MaintenanceLog).filter(MaintenanceLog.linked_water_change_id == wc.id).update(
+        {MaintenanceLog.linked_water_change_id: None}, synchronize_session=False
+    )
+    db.delete(wc)
+    db.commit()
+    return None
