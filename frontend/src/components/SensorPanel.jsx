@@ -9,7 +9,7 @@ import {
   Legend,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { Cpu, Plus, Copy, Check, Trash2, Thermometer, Droplet, Ruler, X } from 'lucide-react';
+import { Cpu, Plus, Copy, Check, Trash2, Thermometer, Droplet, Ruler, X, RefreshCw } from 'lucide-react';
 import {
   fetchSensorReadings,
   createSensorDevice,
@@ -20,6 +20,7 @@ import { tr } from '../i18nUi';
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
 const REFRESH_MS = 60_000;
+const WAITING_REFRESH_MS = 10_000; // mientras un sensor recién agregado no manda su primera lectura
 const ONLINE_WINDOW_MIN = 15; // el sensor reporta cada 5 min; 3 envíos perdidos = sin conexión
 
 // Dirección a la que el ESP32 manda sus lecturas: la del backend (no la de la PWA en Vercel).
@@ -90,6 +91,7 @@ export default function SensorPanel({ tankId }) {
   const [newName, setNewName] = useState('Sensor AquaReef');
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(null); // { name, token } recién creado: el token solo se ve aquí
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!tankId) return;
@@ -106,9 +108,21 @@ export default function SensorPanel({ tankId }) {
     setCreated(null);
     setManaging(false);
     load();
-    const id = setInterval(load, REFRESH_MS);
-    return () => clearInterval(id);
   }, [load]);
+
+  // Si hay un sensor que todavía no se ha reportado, se consulta más seguido para que
+  // aparezca su primera lectura sin recargar la página.
+  const waitingFirstReading = (data?.devices || []).some(d => !d.last_seen_at);
+  useEffect(() => {
+    const id = setInterval(load, waitingFirstReading ? WAITING_REFRESH_MS : REFRESH_MS);
+    return () => clearInterval(id);
+  }, [load, waitingFirstReading]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -218,13 +232,25 @@ export default function SensorPanel({ tankId }) {
             </span>
           )}
         </h2>
-        <button
-          type="button"
-          onClick={() => { setManaging(m => !m); setCreated(null); }}
-          className="text-xs font-bold text-slate-400 hover:text-cyan-300 px-2 py-1 rounded-lg cursor-pointer"
-        >
-          {managing ? tr('Cerrar') : tr('Administrar')}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 disabled:opacity-60 cursor-pointer"
+            aria-label={tr('Actualizar lecturas')}
+            title={tr('Actualizar lecturas')}
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => { setManaging(m => !m); setCreated(null); }}
+            className="text-xs font-bold text-slate-400 hover:text-cyan-300 px-2 py-1 rounded-lg cursor-pointer"
+          >
+            {managing ? tr('Cerrar') : tr('Administrar')}
+          </button>
+        </div>
       </div>
 
       {latest && (
@@ -252,8 +278,8 @@ export default function SensorPanel({ tankId }) {
         </>
       )}
 
-      {!latest && devices.length > 0 && !managing && (
-        <p className="text-xs text-slate-400">{tr('Esperando la primera lectura del sensor…')}</p>
+      {!latest && devices.length > 0 && (
+        <p className="text-xs text-slate-400">{tr('Esperando la primera lectura del sensor… se actualiza sola cada 10 s.')}</p>
       )}
 
       {error && <p className="text-xs font-semibold text-coral-300">{error}</p>}
