@@ -28,7 +28,7 @@ import {
   Info,
   Camera
 } from 'lucide-react';
-import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles } from '../api';
+import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles, fetchSensorReadings } from '../api';
 import { getProfileConfig, getMarineProfile, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import ReefAnalysisCard from './ReefAnalysisCard';
 import { tr } from '../i18nUi';
@@ -45,6 +45,26 @@ ChartJS.register(
   Filler,
   annotationPlugin
 );
+
+// Parámetros que también mide el sensor AquaReef (id del parámetro → campo de la lectura).
+const SENSOR_FIELD = { ph: 'ph', temperatura: 'temperature' };
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+const SENSOR_GAP_MS = 15 * 60_000; // más de 15 min sin lecturas corta la línea del sensor
+const SENSOR_COLOR = '#a78bfa';
+
+// Marcas del eje de tiempo en horas o días redondos (hora local), como mucho ~8.
+function timeAxisTicks(min, max) {
+  const steps = [HOUR_MS, 3 * HOUR_MS, 6 * HOUR_MS, 12 * HOUR_MS, DAY_MS, 2 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS, 30 * DAY_MS];
+  const step = steps.find(st => (max - min) / st <= 8) || steps[steps.length - 1];
+  const offset = new Date(min).getTimezoneOffset() * 60_000;
+  const ticks = [];
+  for (let v = Math.ceil((min - offset) / step) * step + offset; v <= max; v += step) ticks.push({ value: v });
+  return { ticks, step };
+}
+
+const fmtDay = ms => { const d = new Date(ms); return `${d.getDate()}/${d.getMonth() + 1}`; };
+const fmtTime = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function DashboardTrends({
   predictions: propPredictions = null,
@@ -971,6 +991,34 @@ export default function DashboardTrends({
       .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   }, [measurements, currentParam.key, activeParam]);
 
+  // Lecturas del sensor (solo pH y temperatura). Se dibujan aparte: la tendencia y la proyección
+  // siguen usando únicamente las mediciones manuales del acuarista.
+  const sensorField = SENSOR_FIELD[activeParam] || null;
+  const sensorTankId = effectiveTank?.id ?? null;
+  const firstManualTs = validReadings.length ? new Date(validReadings[0].timestamp).getTime() : null;
+  const [sensorReadings, setSensorReadings] = useState([]);
+  const [sensorTick, setSensorTick] = useState(0);
+  useEffect(() => {
+    if (!sensorField || !sensorTankId) { setSensorReadings([]); return undefined; }
+    // Desde la primera medición manual (mínimo 1 día, máximo 30, lo que guarda el servidor).
+    const hours = firstManualTs
+      ? Math.min(24 * 30, Math.max(24, Math.ceil((Date.now() - firstManualTs) / HOUR_MS) + 1))
+      : 24 * 7;
+    let cancelled = false;
+    fetchSensorReadings(sensorTankId, hours)
+      .then(data => { if (!cancelled) setSensorReadings(Array.isArray(data?.readings) ? data.readings : []); })
+      .catch(() => { if (!cancelled) setSensorReadings([]); });
+    return () => { cancelled = true; };
+  }, [sensorField, sensorTankId, firstManualTs, sensorTick]);
+
+  const sensorPoints = useMemo(() => {
+    if (!sensorField) return [];
+    return sensorReadings
+      .filter(r => r[sensorField] !== null && r[sensorField] !== undefined)
+      .map(r => ({ x: new Date(r.recorded_at).getTime(), y: Number(r[sensorField]) }))
+      .sort((a, b) => a.x - b.x);
+  }, [sensorReadings, sensorField]);
+
   // Tendencia por regresión lineal con R². Solo es "concluyente" con al menos 3 mediciones,
   // un lapso mayor a ~2 horas entre la primera y la última, y R² >= 0.5 (criterio de AquaReef).
   // Si no se cumple, NO se dibuja proyección: una línea plana con un solo punto engaña al usuario.
@@ -1029,46 +1077,32 @@ export default function DashboardTrends({
     trend.reason === 'noisy' ? tr('Tendencia no concluyente') :
     trend.reason === 'too_close' ? tr('Mediciones muy juntas') : '--';
 
-  // Configurar datasets de Chart.js con la zona segura sombreada y línea punteada de 3 días
+  // Datasets de Chart.js sobre un eje de tiempo real (ms): mediciones manuales, proyección punteada
+  // a 3 días (calculada solo con las manuales) y, en pH y temperatura, la línea del sensor.
   const chartData = useMemo(() => {
-    if (validReadings.length === 0) return null;
+    if (validReadings.length === 0 && sensorPoints.length === 0) return null;
 
-    // 1. Fechas reales
-    const realLabels = validReadings.map(r => {
-      const d = new Date(r.timestamp);
-      return `${d.getDate()}/${d.getMonth() + 1}`;
-    });
-    const realValues = validReadings.map(r => getReadingValue(r, currentParam.key) ?? getReadingValue(r, activeParam) ?? 0);
+    const realPoints = validReadings.map(r => ({
+      x: new Date(r.timestamp).getTime(),
+      y: getReadingValue(r, currentParam.key) ?? getReadingValue(r, activeParam) ?? 0,
+    }));
 
-    // 2. Fechas de proyección para los próximos 3 días
-    const lastDate = new Date(validReadings[validReadings.length - 1].timestamp);
-    const projLabels = [];
-    const projValues = new Array(realValues.length - 1).fill(null);
-    const ultimoValorReal = realValues[realValues.length - 1];
     const pendienteDiaria = localSlope;
-
-    // El primer valor conecta la línea real con la punteada
-    projValues.push(ultimoValorReal);
-
-    // Proyecciones limitadas estrictamente a cero:
-    for (let day = 1; day <= 3; day++) {
-      const futureDate = new Date(lastDate);
-      futureDate.setDate(futureDate.getDate() + day);
-      projLabels.push(`+${day}d (${futureDate.getDate()}/${futureDate.getMonth() + 1})`);
-      
-      const proyeccionDia = Math.max(0, ultimoValorReal + (pendienteDiaria * day));
-      projValues.push(Number(proyeccionDia.toFixed(3)));
+    const projPoints = [];
+    if (trend.conclusive && realPoints.length) {
+      const last = realPoints[realPoints.length - 1];
+      projPoints.push(last); // conecta la línea real con la punteada
+      for (let day = 1; day <= 3; day++) {
+        projPoints.push({ x: last.x + day * DAY_MS, y: Number(Math.max(0, last.y + pendienteDiaria * day).toFixed(3)) });
+      }
     }
 
-    const allLabels = trend.conclusive ? [...realLabels, ...projLabels] : realLabels;
-
     return {
-      labels: allLabels,
       datasets: [
         // Medición Real del Acuarista
         {
           label: `Medición Real (${currentParam.unit})`,
-          data: trend.conclusive ? [...realValues, null, null, null] : realValues,
+          data: realPoints,
           borderColor: currentParam.color,
           backgroundColor: currentParam.color,
           borderWidth: 3,
@@ -1079,11 +1113,12 @@ export default function DashboardTrends({
           pointHoverRadius: 8,
           tension: 0.1,
           fill: false,
+          order: 0,
         },
         // Línea Punteada de Proyección a 3 Días
         {
           label: `Proyección 3 Días (${pendienteDiaria >= 0 ? '+' : ''}${pendienteDiaria.toFixed(2)} ${currentParam.unit}/día)`,
-          data: trend.conclusive ? projValues : [],
+          data: projPoints,
           hidden: !trend.conclusive,
           borderColor: '#38bdf8', // Cyan
           borderDash: [6, 6], // Define el estilo punteado
@@ -1095,27 +1130,50 @@ export default function DashboardTrends({
           pointHoverRadius: 7,
           tension: 0.1,
           fill: false,
-        }
+          order: 1,
+        },
+        // Lecturas del sensor en vivo (no entran en la tendencia ni en la proyección)
+        {
+          label: tr('Sensor en vivo'),
+          data: sensorPoints,
+          hidden: sensorPoints.length === 0,
+          borderColor: SENSOR_COLOR,
+          backgroundColor: SENSOR_COLOR,
+          borderWidth: 1.5,
+          pointRadius: sensorPoints.length === 1 ? 3 : 0,
+          pointHoverRadius: 4,
+          spanGaps: SENSOR_GAP_MS,
+          cubicInterpolationMode: 'monotone',
+          fill: false,
+          order: 2, // se dibuja detrás de las mediciones manuales
+        },
       ]
     };
-  }, [validReadings, currentParam, localSlope, activeParam, trend]);
+  }, [validReadings, sensorPoints, currentParam, localSlope, activeParam, trend]);
 
-  // Rango del eje Y: datos + proyección + zona segura, con un margen. Ya no se fuerza a empezar en 0.
+  // Límites del eje de tiempo: de la primera a la última lectura (manual, proyección o sensor).
+  const xRange = useMemo(() => {
+    const xs = chartData ? chartData.datasets.flatMap(ds => (ds.hidden ? [] : ds.data.map(p => p.x))) : [];
+    if (!xs.length) return {};
+    let min = Math.min(...xs);
+    let max = Math.max(...xs);
+    if (max - min < HOUR_MS) { min -= HOUR_MS / 2; max += HOUR_MS / 2; } // un solo punto: margen visible
+    return { min, max };
+  }, [chartData]);
+
+  // Rango del eje Y: datos + proyección + sensor + zona segura, con un margen. No se fuerza a empezar en 0.
   const yRange = useMemo(() => {
-    const vals = validReadings
-      .map(r => getReadingValue(r, currentParam.key) ?? getReadingValue(r, activeParam))
-      .filter(v => v !== null && v !== undefined && !isNaN(v));
-    const projs = chartData && chartData.datasets[1] ? chartData.datasets[1].data.filter(v => v !== null && v !== undefined) : [];
-    const nums = [...vals, ...projs].map(Number);
-    if (nums.length === 0) return {};
-    if (Number.isFinite(currentParam.safeMin)) nums.push(currentParam.safeMin);
-    if (Number.isFinite(currentParam.safeMax)) nums.push(currentParam.safeMax);
-    const lo = Math.min(...nums);
-    const hi = Math.max(...nums);
+    const nums = chartData ? chartData.datasets.flatMap(ds => (ds.hidden ? [] : ds.data.map(p => Number(p.y)))) : [];
+    const finite = nums.filter(Number.isFinite);
+    if (finite.length === 0) return {};
+    if (Number.isFinite(currentParam.safeMin)) finite.push(currentParam.safeMin);
+    if (Number.isFinite(currentParam.safeMax)) finite.push(currentParam.safeMax);
+    const lo = Math.min(...finite);
+    const hi = Math.max(...finite);
     const span = hi - lo;
     const pad = span > 0 ? span * 0.2 : (Math.abs(hi) * 0.05 || 0.1);
     return { min: lo >= 0 ? Math.max(0, lo - pad) : lo - pad, max: hi + pad };
-  }, [validReadings, currentParam, activeParam, chartData]);
+  }, [chartData, currentParam]);
 
   const isPhosphate = currentParam.key === 'phosphate_ppm' || activeParam === 'phosphate';
   const isSalinity = currentParam.key === 'salinity_ppt' || currentParam.key === 'salinity' || activeParam === 'salinidad';
@@ -1123,6 +1181,8 @@ export default function DashboardTrends({
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    parsing: false,
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
     scales: {
       y: {
         min: yRange.min,
@@ -1134,10 +1194,26 @@ export default function DashboardTrends({
         // (el rango del eje Y se calcula en yRange)
       },
       x: {
+        type: 'linear',
+        min: xRange.min,
+        max: xRange.max,
+        afterBuildTicks: axis => {
+          if (xRange.min === undefined) return;
+          axis.ticks = timeAxisTicks(xRange.min, xRange.max).ticks;
+        },
         grid: {
           color: 'rgba(255, 255, 255, 0.05)',
         },
-        ticks: { color: '#94a3b8', font: { size: 11, weight: '600' } }
+        ticks: {
+          color: '#94a3b8',
+          font: { size: 11, weight: '600' },
+          maxRotation: 0,
+          callback: value => {
+            if (xRange.min === undefined) return '';
+            const { step } = timeAxisTicks(xRange.min, xRange.max);
+            return step < DAY_MS ? fmtTime(value) : fmtDay(value);
+          },
+        }
       }
     },
     plugins: {
@@ -1152,6 +1228,7 @@ export default function DashboardTrends({
         borderWidth: 1.5,
         padding: 12,
         callbacks: {
+          title: (items) => (items.length ? `${fmtDay(items[0].parsed.x)} ${fmtTime(items[0].parsed.x)}` : ''),
           label: (context) => {
             if (context.parsed.y === null) return null;
             return `${context.dataset.label}: ${context.parsed.y} ${currentParam.unit}`;
@@ -1640,6 +1717,12 @@ export default function DashboardTrends({
                 <span className="text-slate-300 font-semibold">{tr("Proyección Punteada (+3 días)")}</span>
               </div>
             )}
+            {sensorPoints.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-0.5 rounded" style={{ backgroundColor: SENSOR_COLOR }} />
+                <span className="text-slate-300 font-semibold">{tr("Sensor en vivo")}</span>
+              </div>
+            )}
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40" />
               <span className="text-slate-300 font-semibold">{tr("Zona de Rango Seguro")}</span>
@@ -1647,13 +1730,18 @@ export default function DashboardTrends({
           </div>
 
           <button
-            onClick={loadData}
+            onClick={() => { loadData(); setSensorTick(n => n + 1); }}
             className="flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-cyan-300 transition"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>{tr("Actualizar Gráfica")}</span>
           </button>
         </div>
+        {sensorPoints.length > 0 && (
+          <p className="pt-2 text-[11px] text-slate-500 font-semibold">
+            {tr("La tendencia y la proyección usan solo tus mediciones manuales; el sensor se muestra aparte como referencia.")}
+          </p>
+        )}
       </div>
     </div>
   );
