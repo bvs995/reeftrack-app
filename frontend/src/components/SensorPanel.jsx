@@ -22,6 +22,59 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 const REFRESH_MS = 60_000;
 const WAITING_REFRESH_MS = 10_000; // mientras un sensor recién agregado no manda su primera lectura
 const ONLINE_WINDOW_MIN = 15; // el sensor reporta cada 5 min; 3 envíos perdidos = sin conexión
+// En la gráfica, un hueco mayor a esto entre lecturas corta la línea (el sensor estuvo apagado).
+const GAP_MS = ONLINE_WINDOW_MIN * 60_000;
+// Rango mínimo de cada eje: así 19.50 → 19.56 °C no parece una caída fuerte.
+const MIN_SPAN_TEMP = 2; // °C
+const MIN_SPAN_PH = 0.5;
+
+const timeLabel = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+// Separación entre marcas del eje de tiempo según cuánto tiempo abarcan las lecturas.
+function timeStep(spanMs) {
+  const h = 3_600_000;
+  if (spanMs <= 2 * h) return 15 * 60_000;
+  if (spanMs <= 6 * h) return h;
+  if (spanMs <= 12 * h) return 2 * h;
+  return 4 * h;
+}
+
+// Marcas del eje de tiempo en horas redondas (hora local): 10:00, 11:00… o 10:15, 10:30…
+function timeTicks(min, max) {
+  const step = timeStep(max - min);
+  const offset = new Date(min).getTimezoneOffset() * 60_000;
+  const ticks = [];
+  for (let v = Math.ceil((min - offset) / step) * step + offset; v <= max; v += step) ticks.push({ value: v });
+  return ticks;
+}
+
+// Puntos {x: ms, y} de un campo, sin las lecturas que no lo traen.
+function seriesOf(readings, key) {
+  return readings
+    .filter(r => r[key] != null)
+    .map(r => ({ x: new Date(r.recorded_at).getTime(), y: r[key] }));
+}
+
+// Muestra como punto las lecturas sin vecinas cercanas (si no, una línea de un solo punto no se ve).
+function isolatedRadius(points) {
+  return ctx => {
+    const i = ctx.dataIndex;
+    const x = points[i]?.x;
+    const near = j => points[j] && Math.abs(points[j].x - x) <= GAP_MS;
+    return near(i - 1) || near(i + 1) ? 0 : 2.5;
+  };
+}
+
+// Eje Y que abarca al menos `span` unidades, centrado en los datos.
+function axisRange(points, span) {
+  if (!points.length) return {};
+  const ys = points.map(p => p.y);
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  if (hi - lo >= span) return {};
+  const mid = (lo + hi) / 2;
+  return { suggestedMin: mid - span / 2, suggestedMax: mid + span / 2 };
+}
 
 // Dirección a la que el ESP32 manda sus lecturas: la del backend (no la de la PWA en Vercel).
 function serverUrl() {
@@ -178,43 +231,74 @@ export default function SensorPanel({ tankId }) {
     );
   }
 
-  const labels = readings.map(r => new Date(r.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const tempPoints = seriesOf(readings, 'temperature');
+  const phPoints = seriesOf(readings, 'ph');
+  const allX = [...tempPoints, ...phPoints].map(p => p.x);
+  const xMin = allX.length ? Math.min(...allX) : 0;
+  const xMax = allX.length ? Math.max(...allX) : 0;
+  const lineStyle = {
+    borderWidth: 2,
+    spanGaps: GAP_MS, // une lecturas cercanas, pero corta la línea donde el sensor no reportó
+    cubicInterpolationMode: 'monotone', // curva suave sin pasarse de los valores reales
+  };
   const chartData = {
-    labels,
     datasets: [
       {
         label: `${tr('Temperatura')} (°C)`,
-        data: readings.map(r => r.temperature),
+        data: tempPoints,
         borderColor: '#22d3ee',
         backgroundColor: '#22d3ee',
         yAxisID: 'yT',
-        pointRadius: 0,
-        borderWidth: 2,
-        spanGaps: true,
-        tension: 0.3,
+        pointRadius: isolatedRadius(tempPoints),
+        ...lineStyle,
       },
       {
         label: 'pH',
-        data: readings.map(r => r.ph),
+        data: phPoints,
         borderColor: '#34d399',
         backgroundColor: '#34d399',
         yAxisID: 'yP',
-        pointRadius: 0,
-        borderWidth: 2,
-        spanGaps: true,
-        tension: 0.3,
+        pointRadius: isolatedRadius(phPoints),
+        ...lineStyle,
       },
     ],
   };
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } } },
+    parsing: false,
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    plugins: {
+      legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { title: items => (items.length ? timeLabel(items[0].parsed.x) : '') } },
+    },
     scales: {
-      x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { color: 'rgba(100,116,139,0.15)' } },
-      yT: { position: 'left', ticks: { color: '#22d3ee', font: { size: 10 } }, grid: { color: 'rgba(100,116,139,0.15)' } },
-      yP: { position: 'right', ticks: { color: '#34d399', font: { size: 10 } }, grid: { display: false } },
+      // Eje de tiempo real: la distancia entre puntos es proporcional al tiempo entre lecturas.
+      x: {
+        type: 'linear',
+        min: xMin,
+        max: xMax,
+        afterBuildTicks: axis => { axis.ticks = timeTicks(xMin, xMax); },
+        ticks: {
+          color: '#64748b',
+          font: { size: 10 },
+          maxRotation: 0,
+          callback: value => timeLabel(value),
+        },
+        grid: { color: 'rgba(100,116,139,0.15)' },
+      },
+      yT: {
+        position: 'left',
+        ...axisRange(tempPoints, MIN_SPAN_TEMP),
+        ticks: { color: '#22d3ee', font: { size: 10 } },
+        grid: { color: 'rgba(100,116,139,0.15)' },
+      },
+      yP: {
+        position: 'right',
+        ...axisRange(phPoints, MIN_SPAN_PH),
+        ticks: { color: '#34d399', font: { size: 10 } },
+        grid: { display: false },
+      },
     },
   };
 
