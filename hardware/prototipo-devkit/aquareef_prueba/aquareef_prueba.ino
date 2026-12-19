@@ -1,5 +1,4 @@
-// AquaReef — programa de prueba del prototipo (ESP32 DevKit WROOM-32)
-//
+// AquaReef — programa de prueba del prototipo (ESP32 DevKit WROOM-32)//
 // Lee temperatura (DS18B20), distancia al agua (JSN-SR04T) y pH (módulo de pH + ADS1115)
 // y lo muestra cada 2 s en el Monitor Serie (115200 baudios) y en la pantalla 1602A, con el
 // semáforo verde / ámbar / rojo de AquaReef. Con WiFi configurado, cada 5 min manda a tu acuario
@@ -727,18 +726,8 @@ void loop() {
   salida += " | ";
 #endif
 
-#if USAR_NIVEL
-  float d = leerDistanciaCm();
-  dPant = d;
-  if (isnan(d)) salida += "Distancia: sin eco";
-  else {
-    snprintf(buf, sizeof(buf), "Distancia: %.1f cm%s", d,
-             d < NIVEL_MIN_VALIDO ? " (zona ciega: no se envía, minimo ~25 cm)" : d < 25.0f ? " (muy cerca: minimo ~25 cm)" : "");
-    salida += buf;
-  }
-  salida += " | ";
-#endif
-
+// El pH se lee antes que el nivel: los pulsos del sensor ultrasónico jalan corriente de los 5 V
+// que también alimentan el módulo de pH, y leerlo justo después movía la lectura.
 #if USAR_PH
   if (adsOk) {
     float v = leerVoltajePh();
@@ -752,6 +741,18 @@ void loop() {
     if (!enRango(p, PH_MIN_VALIDO, PH_MAX_VALIDO)) salida += " (fuera de rango: no se envía)";
   } else {
     salida += "pH: sin ADS1115";
+  }
+  salida += " | ";
+#endif
+
+#if USAR_NIVEL
+  float d = leerDistanciaCm();
+  dPant = d;
+  if (isnan(d)) salida += "Distancia: sin eco";
+  else {
+    snprintf(buf, sizeof(buf), "Distancia: %.1f cm%s", d,
+             d < NIVEL_MIN_VALIDO ? " (zona ciega: no se envía, minimo ~25 cm)" : d < 25.0f ? " (muy cerca: minimo ~25 cm)" : "");
+    salida += buf;
   }
 #endif
 
