@@ -292,7 +292,7 @@ def analyze_nitrate_accumulation(
 
     ss_xx = sum((x - mean_x) ** 2 for x in xs)
     ss_yy = sum((y - mean_y) ** 2 for y in ys)
-    ss_xy = sum((x - mean_x) * (y - mean_y) for x in xs)
+    ss_xy = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
 
     if ss_xx < 1e-9:
         slope = 0.0
