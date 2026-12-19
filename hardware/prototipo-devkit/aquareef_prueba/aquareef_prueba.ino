@@ -2,8 +2,9 @@
 //
 // Lee temperatura (DS18B20), distancia al agua (JSN-SR04T) y pH (módulo de pH + ADS1115)
 // y lo muestra cada 2 s en el Monitor Serie (115200 baudios) y en la pantalla 1602A, con el
-// semáforo verde / ámbar / rojo de AquaReef. Con WiFi configurado, cada 5 min manda la lectura
-// a tu acuario en la app AquaReef. Conexiones: ver ../conexiones/index.html y ../README.md.
+// semáforo verde / ámbar / rojo de AquaReef. Con WiFi configurado, cada 5 min manda a tu acuario
+// en la app AquaReef la mediana de las lecturas de esos 5 min (unas 150), sin los valores
+// imposibles (burbujas, mal contacto, eco demasiado cerca). Conexiones: ver ../conexiones/index.html y ../README.md.
 //
 // Bibliotecas (Arduino IDE → Herramientas → Administrar bibliotecas):
 //   - "OneWire" (Paul Stoffregen)
@@ -78,7 +79,7 @@ const float FACTOR_DIVISOR_PH = (R4_KOHM + R5_KOHM) / R5_KOHM;
 const unsigned long INTERVALO_MS = 2000;
 const unsigned long ENVIO_MS = 5UL * 60UL * 1000UL;   // cada 5 min (el servidor puede sugerir otro)
 const unsigned long REINTENTO_MS = 60UL * 1000UL;     // tras un fallo (p. ej. servidor despertando)
-const char* VERSION_FW = "0.3";
+const char* VERSION_FW = "0.4";
 
 OneWire oneWire(PIN_TEMP);
 DallasTemperature sondas(&oneWire);
@@ -106,9 +107,47 @@ unsigned long proximoEnvio = 15000;  // primer envío ~15 s después de arrancar
 unsigned long intervaloEnvio = ENVIO_MS;
 String ultimoEnvio = "ninguno todavía";
 bool wifiAvisado = false;
-// Última lectura completa (la que se manda)
-float ultT = NAN, ultD = NAN, ultP = NAN;
-bool ultHayPh = false;
+// ---------------- Lecturas acumuladas para el envío ----------------
+// Se guardan las lecturas válidas desde el último envío y se manda su mediana: un brinco suelto
+// (burbuja en el electrodo, interferencia, eco) no cambia el resultado. Los valores imposibles
+// en un acuario no se guardan; se ven en el monitor y en la pantalla, pero no se mandan.
+const int MAX_MUESTRAS = 200;                         // ~6.5 min de lecturas cada 2 s
+const float TEMP_MIN_VALIDA = 10.0f, TEMP_MAX_VALIDA = 40.0f;
+const float PH_MIN_VALIDO = 6.0f, PH_MAX_VALIDO = 10.0f;
+const float NIVEL_MIN_VALIDO = 22.0f, NIVEL_MAX_VALIDO = 400.0f;  // abajo de ~22 cm es zona ciega
+
+struct Muestras {
+  float v[MAX_MUESTRAS];
+  int n = 0;            // cuántas hay (máximo MAX_MUESTRAS; luego se reemplazan las más viejas)
+  int pos = 0;          // dónde va la siguiente
+  int descartadas = 0;  // fuera de rango desde el último envío
+};
+Muestras muestrasT, muestrasP, muestrasD;
+
+bool enRango(float x, float lo, float hi) { return !isnan(x) && x >= lo && x <= hi; }
+
+void agregarMuestra(Muestras& m, float x, float lo, float hi) {
+  if (isnan(x)) return;
+  if (!enRango(x, lo, hi)) { m.descartadas++; return; }
+  m.v[m.pos] = x;
+  m.pos = (m.pos + 1) % MAX_MUESTRAS;
+  if (m.n < MAX_MUESTRAS) m.n++;
+}
+
+float mediana(const Muestras& m) {
+  if (m.n == 0) return NAN;
+  float t[MAX_MUESTRAS];
+  for (int i = 0; i < m.n; i++) t[i] = m.v[i];
+  for (int i = 1; i < m.n; i++) {  // ordenar (inserción)
+    float x = t[i];
+    int j = i - 1;
+    while (j >= 0 && t[j] > x) { t[j + 1] = t[j]; j--; }
+    t[j + 1] = x;
+  }
+  return (m.n % 2) ? t[m.n / 2] : (t[m.n / 2 - 1] + t[m.n / 2]) / 2.0f;
+}
+
+void vaciarMuestras(Muestras& m) { m.n = 0; m.pos = 0; m.descartadas = 0; }
 
 // ---------------- Semáforo (mismos rangos que AquaReef, arrecife) ----------------
 const char* estadoTemp(float t) {
@@ -413,9 +452,11 @@ void mostrarEstado() {
   Serial.printf(">> Servidor: %s\n", cfgUrl.length() ? cfgUrl.c_str() : "(falta: usa servidor <url>)");
   Serial.printf(">> Token: %s\n", tokenOculto().c_str());
   Serial.printf(">> Último envío: %s\n", ultimoEnvio.c_str());
+  Serial.printf(">> Lecturas válidas para el próximo envío: temp %d, pH %d, nivel %d (descartadas: %d, %d, %d)\n",
+                muestrasT.n, muestrasP.n, muestrasD.n, muestrasT.descartadas, muestrasP.descartadas, muestrasD.descartadas);
 }
 
-// Manda la última lectura. Devuelve true si el servidor la aceptó.
+// Manda la mediana de las lecturas válidas desde el último envío. Devuelve true si el servidor la aceptó.
 bool enviarLectura() {
 #if USAR_WIFI
   if (cfgUrl.length() == 0 || cfgToken.length() == 0) {
@@ -426,23 +467,26 @@ bool enviarLectura() {
     ultimoEnvio = "sin WiFi";
     return false;
   }
-  if (isnan(ultT) && isnan(ultD) && !ultHayPh) {
-    ultimoEnvio = "sin lecturas que mandar";
+  float medT = mediana(muestrasT), medP = mediana(muestrasP), medD = mediana(muestrasD);
+  if (isnan(medT) && isnan(medP) && isnan(medD)) {
+    ultimoEnvio = "sin lecturas válidas que mandar";
+    Serial.printf(">> No se envió: ninguna lectura válida (descartadas: temp %d, pH %d, nivel %d)\n",
+                  muestrasT.descartadas, muestrasP.descartadas, muestrasD.descartadas);
     return false;
   }
 
   String json = "{";
   char num[24];
   bool coma = false;
-  if (!isnan(ultT)) { snprintf(num, sizeof(num), "%.2f", ultT); json += "\"temperature\":"; json += num; coma = true; }
-  if (ultHayPh && !isnan(ultP)) {
-    snprintf(num, sizeof(num), "%.2f", ultP);
+  if (!isnan(medT)) { snprintf(num, sizeof(num), "%.2f", medT); json += "\"temperature\":"; json += num; coma = true; }
+  if (!isnan(medP)) {
+    snprintf(num, sizeof(num), "%.2f", medP);
     if (coma) json += ",";
     json += "\"ph\":"; json += num;
     json += ",\"ph_calibrated\":"; json += phCalibrado() ? "true" : "false";
     coma = true;
   }
-  if (!isnan(ultD)) { snprintf(num, sizeof(num), "%.1f", ultD); if (coma) json += ","; json += "\"level_cm\":"; json += num; }
+  if (!isnan(medD)) { snprintf(num, sizeof(num), "%.1f", medD); if (coma) json += ","; json += "\"level_cm\":"; json += num; }
   json += "}";
 
   String url = cfgUrl;
@@ -475,7 +519,13 @@ bool enviarLectura() {
       if (s >= 30 && s <= 3600) intervaloEnvio = (unsigned long)s * 1000UL;
     }
     ultimoEnvio = "OK " + json;
-    Serial.printf(">> Enviado a AquaReef: %s\n", json.c_str());
+    Serial.printf(">> Enviado a AquaReef (mediana de %d/%d/%d lecturas): %s\n", muestrasT.n, muestrasP.n, muestrasD.n, json.c_str());
+    if (muestrasT.descartadas || muestrasP.descartadas || muestrasD.descartadas)
+      Serial.printf(">> Descartadas por fuera de rango: temp %d, pH %d, nivel %d\n",
+                    muestrasT.descartadas, muestrasP.descartadas, muestrasD.descartadas);
+    vaciarMuestras(muestrasT);
+    vaciarMuestras(muestrasP);
+    vaciarMuestras(muestrasD);
     return true;
   }
   if (code == 401) ultimoEnvio = "token rechazado: genera otro en la app y usa token <token>";
@@ -682,7 +732,8 @@ void loop() {
   dPant = d;
   if (isnan(d)) salida += "Distancia: sin eco";
   else {
-    snprintf(buf, sizeof(buf), "Distancia: %.1f cm%s", d, d < 25.0f ? " (muy cerca: minimo ~25 cm)" : "");
+    snprintf(buf, sizeof(buf), "Distancia: %.1f cm%s", d,
+             d < NIVEL_MIN_VALIDO ? " (zona ciega: no se envía, minimo ~25 cm)" : d < 25.0f ? " (muy cerca: minimo ~25 cm)" : "");
     salida += buf;
   }
   salida += " | ";
@@ -698,15 +749,16 @@ void loop() {
     else if (isnan(tempAgua) || isnan(tempCalibracion())) snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V, sin compensar temp.)", p, estadoPh(p), v);
     else snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V)", p, estadoPh(p), v);
     salida += buf;
+    if (!enRango(p, PH_MIN_VALIDO, PH_MAX_VALIDO)) salida += " (fuera de rango: no se envía)";
   } else {
     salida += "pH: sin ADS1115";
   }
 #endif
 
+  if (!isnan(tPant) && !enRango(tPant, TEMP_MIN_VALIDA, TEMP_MAX_VALIDA)) salida += " | temp. fuera de rango: no se envía";
   Serial.println(salida);
   mostrarEnPantalla(tPant, dPant, pPant, hayPh, phCalibrado());
-  ultT = tPant;
-  ultD = dPant;
-  ultP = pPant;
-  ultHayPh = hayPh;
+  agregarMuestra(muestrasT, tPant, TEMP_MIN_VALIDA, TEMP_MAX_VALIDA);
+  agregarMuestra(muestrasD, dPant, NIVEL_MIN_VALIDO, NIVEL_MAX_VALIDO);
+  if (hayPh) agregarMuestra(muestrasP, pPant, PH_MIN_VALIDO, PH_MAX_VALIDO);
 }
