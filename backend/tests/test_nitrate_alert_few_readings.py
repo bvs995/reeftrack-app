@@ -37,3 +37,16 @@ def test_single_low_reading_still_needs_more_data():
 def test_reading_at_threshold_is_immediate():
     pred, _ = analyze_nitrate_accumulation([_m(20.0)], threshold_ppm=20.0)
     assert pred.urgency == "immediate"
+
+
+def test_three_readings_run_regression():
+    # Con 3+ lecturas entra la regresión lineal (antes fallaba con NameError).
+    pred, _ = analyze_nitrate_accumulation([_m(5.0, 6), _m(8.0, 3), _m(11.0)], threshold_ppm=20.0)
+    assert pred.daily_accumulation_rate == 1.0
+    assert pred.r_squared == 1.0
+    assert pred.days_until_threshold is not None
+
+
+def test_three_flat_readings_do_not_crash():
+    pred, _ = analyze_nitrate_accumulation([_m(5.0, 6), _m(5.0, 3), _m(5.0)], threshold_ppm=20.0)
+    assert pred.daily_accumulation_rate == 0.0
