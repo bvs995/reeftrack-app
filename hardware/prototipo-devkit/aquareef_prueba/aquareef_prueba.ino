@@ -19,6 +19,9 @@
 //              Después, cada lectura de pH se compensa con la temperatura del agua.
 //   cal7 / cal4 / cal10 → atajos para soluciones de pH 7.0, 4.0 y 10.0 exactos
 //   borrarcal → borra la calibración guardada
+//   ajustetemp 2.2 → suma 2.2 °C a la sonda de temperatura 1 (para corregirla: métela en un
+//              vaso lleno de hielo con agua de la llave, revuelve y pon lo que le falte para 0.0)
+//   ajustetemp → muestra el ajuste actual; ajustetemp 0 lo quita
 //   rele on / rele off → prueba el relevador
 //   wifi <red> <contraseña> → guarda tu WiFi (la red puede tener espacios; la contraseña no)
 //   token <token>      → guarda el token que te da la app al agregar el sensor
@@ -93,6 +96,8 @@ float calP7 = NAN, calV7 = NAN, calVB = NAN, calPB = NAN;
 float calT7 = NAN, calTB = NAN;
 // Última temperatura válida de la sonda 1 (para compensar el pH)
 float tempAgua = NAN;
+// Corrección de la sonda 1 en °C (se suma a la lectura). Se mide con agua con hielo (0 °C).
+float ajusteTemp = 0.0f;
 String linea;
 
 // WiFi y servidor (se guardan en la memoria del ESP32 con los comandos wifi / token / servidor)
@@ -198,7 +203,9 @@ float leerTempAhora() {
   if (sondas.getDeviceCount() == 0) return NAN;
   sondas.requestTemperatures();
   float t = sondas.getTempCByIndex(0);
-  if (t == DEVICE_DISCONNECTED_C || t < -5.0f || t > 60.0f) return NAN;
+  if (t == DEVICE_DISCONNECTED_C) return NAN;
+  t += ajusteTemp;
+  if (t < -5.0f || t > 60.0f) return NAN;
   return t;
 #else
   return NAN;
@@ -263,6 +270,20 @@ void cargarCalibracion() {
   calT7 = prefs.getFloat("t7", NAN);
   calTB = prefs.getFloat("tb", NAN);
   prefs.end();
+}
+
+void ajustarTemp(const String& arg) {
+  if (arg.length() == 0) {
+    Serial.printf(">> Ajuste de la sonda de temperatura 1: %+.2f °C\n", ajusteTemp);
+    return;
+  }
+  float v = arg.toFloat();
+  if (v < -5.0f || v > 5.0f) { Serial.println(">> Ajuste no válido (de -5 a 5 °C). Ejemplo: ajustetemp 2.2"); return; }
+  ajusteTemp = v;
+  prefs.begin("aquareef", false);
+  if (v == 0.0f) prefs.remove("toff"); else prefs.putFloat("toff", v);
+  prefs.end();
+  Serial.printf(">> Guardado: la sonda de temperatura 1 suma %+.2f °C.\n", ajusteTemp);
 }
 
 void guardarFloat(const char* k, float v) {
@@ -345,7 +366,7 @@ void calibrar(float phSobre) {
 
 // ---------------- Comandos ----------------
 void ayuda() {
-  Serial.println("Comandos: cal <pH> (p. ej. cal 6.86) | cal7 | cal4 | cal10 | borrarcal | rele on | rele off");
+  Serial.println("Comandos: cal <pH> (p. ej. cal 6.86) | cal7 | cal4 | cal10 | borrarcal | ajustetemp <°C> | rele on | rele off");
   Serial.println("          wifi <red> <contraseña> | token <token> | servidor <url> | enviar | estado | borrarwifi | ayuda");
 }
 
@@ -537,6 +558,8 @@ void procesarComando(String c) {
   c.toLowerCase();
   c.replace(",", ".");  // acepta "cal 6,86"
   if (c.startsWith("cal ")) calibrar(c.substring(4).toFloat());
+  else if (c == "ajustetemp") ajustarTemp("");
+  else if (c.startsWith("ajustetemp ")) ajustarTemp(c.substring(11));
   else if (c == "cal7") calibrar(7.0f);
   else if (c == "cal4") calibrar(4.0f);
   else if (c == "cal10") calibrar(10.0f);
@@ -584,6 +607,9 @@ void setup() {
 #if USAR_TEMP
   sondas.begin();
   Serial.printf("Sondas de temperatura encontradas: %d\n", sondas.getDeviceCount());
+  prefs.begin("aquareef", true);
+  ajusteTemp = prefs.getFloat("toff", 0.0f);
+  prefs.end();
 #endif
 
 #if USAR_NIVEL
@@ -603,6 +629,7 @@ void setup() {
   }
   cargarCalibracion();
   Serial.println(phCalibrado() ? "pH: calibración cargada." : "pH: SIN calibrar (lecturas solo orientativas).");
+  if (ajusteTemp != 0.0f) Serial.printf("Temperatura: la sonda 1 tiene un ajuste de %+.2f °C.\n", ajusteTemp);
 #endif
 
 #if USAR_WIFI
@@ -638,6 +665,7 @@ void loop() {
   }
   for (int i = 0; i < nSondas; i++) {
     float t = sondas.getTempCByIndex(i);
+    if (i == 0 && t != DEVICE_DISCONNECTED_C) t += ajusteTemp;  // corrección guardada de la sonda 1
     if (t == DEVICE_DISCONNECTED_C) snprintf(buf, sizeof(buf), "Temp%d: error", i + 1);
     else {
       snprintf(buf, sizeof(buf), "Temp%d: %.2f C [%s]", i + 1, t, estadoTemp(t));
