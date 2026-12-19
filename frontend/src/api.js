@@ -5,6 +5,31 @@ const API_BASE = rawUrl
   ? (rawUrl.endsWith('/api') ? rawUrl : `${rawUrl.replace(/\/+$/, '')}/api`)
   : '/api';
 
+// ----------------- CONECTIVIDAD REAL -----------------
+// navigator.onLine puede quedarse en "sin conexión" aunque haya red (cambio de WiFi, VPN, la Mac
+// al despertar). Cualquier respuesta del servidor demuestra que sí hay conexión: el service
+// worker nunca sirve /api desde caché, así que una respuesta de /api siempre viene del servidor.
+export const SERVER_REACHABLE_EVENT = 'aquareef-server-reachable';
+
+function markServerReachable() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SERVER_REACHABLE_EVENT));
+}
+
+// Pregunta al servidor si responde. Devuelve true si contestó (con cualquier código HTTP).
+export async function checkServerReachable(timeoutMs = 5000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    await fetch(`${API_BASE}/health`, { cache: 'no-store', signal: ctrl?.signal });
+    markServerReachable();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // ----------------- GESTIÓN DE TOKEN Y AUTENTICACIÓN (EN MEMORIA - P1.8) -----------------
 let inMemoryAccessToken = null;
 
@@ -62,6 +87,7 @@ async function authFetch(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
   const headers = getAuthHeaders(options.headers || {});
   let res = await fetch(url, { ...options, headers, credentials: options.credentials || 'include' });
+  markServerReachable();
 
   if (res.status === 401) {
     // Si no es endpoint de auth, intentar refresco transparente de sesión
@@ -507,13 +533,8 @@ export async function recordMeasurement(tankId, data) {
     payload.client_uuid = generateClientUUID();
   }
 
-  // Control offline: si no hay conexión, encolar en IndexedDB con ID idempotente
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    const { enqueueOfflineMeasurement } = await import('./utils/offlineQueue');
-    const queued = await enqueueOfflineMeasurement(tankId, payload);
-    return { ...queued.payload, id: queued.client_uuid, is_offline_pending: true };
-  }
-
+  // Se intenta siempre el envío (navigator.onLine puede decir "sin conexión" por error). Si de
+  // verdad no hay red, fetch falla al instante y la medición se encola en IndexedDB.
   try {
     return await sendQueuedMeasurement(tankId, payload);
   } catch (err) {

@@ -442,6 +442,7 @@ const UI_EN = {
   '¿Tienes un sensor AquaReef? Conéctalo para ver temperatura, pH y nivel en tiempo real.': 'Have an AquaReef sensor? Connect it to see temperature, pH and level live.',
   'Agregar sensor': 'Add sensor',
   'Sensor en vivo': 'Live sensor',
+  'La tendencia y la proyección usan solo tus mediciones manuales; el sensor se muestra aparte como referencia.': 'Trend and projection use only your manual measurements; the sensor is shown separately for reference.',
   'Conectado': 'Online',
   'Sin conexión': 'Offline',
   'Administrar': 'Manage',

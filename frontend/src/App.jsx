@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Navbar from './components/Navbar';
 import Dashboard from './components/Dashboard';
@@ -20,7 +20,9 @@ import {
   fetchTanks,
   fetchTankParameters,
   fetchTankAnalytics,
-  fetchPredictions
+  fetchPredictions,
+  checkServerReachable,
+  SERVER_REACHABLE_EVENT,
 } from './api';
 import {
   LayoutDashboard,
@@ -182,11 +184,40 @@ function AppContent() {
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    // Cualquier respuesta del servidor quita el aviso, aunque el navegador diga lo contrario.
+    window.addEventListener(SERVER_REACHABLE_EVENT, handleOnline);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(SERVER_REACHABLE_EVENT, handleOnline);
     };
   }, []);
+
+  // Mientras se muestra el aviso, comprobar con el servidor: al instante, cada 20 s y al volver
+  // a la pestaña. Si responde, el evento de arriba quita el aviso.
+  useEffect(() => {
+    if (isOnline) return undefined;
+    const check = () => { checkServerReachable(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    check();
+    const id = setInterval(check, 20_000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', check);
+    };
+  }, [isOnline]);
+
+  // Al recuperar la conexión, mandar las mediciones que quedaron en la cola offline.
+  const wasOnline = useRef(isOnline);
+  useEffect(() => {
+    if (isOnline && !wasOnline.current && isAuthenticated) {
+      import('./utils/offlineQueue').then(({ flushOfflineQueue }) => flushOfflineQueue()).catch(() => {});
+    }
+    wasOnline.current = isOnline;
+  }, [isOnline, isAuthenticated]);
 
   const isEmailVerified = Boolean(user?.email_verified);
   // Notificaciones = alertas activas del acuario seleccionado (las mismas del Panel).
