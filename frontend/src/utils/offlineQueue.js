@@ -163,11 +163,8 @@ async function notifyQueueUpdated() {
  * Procesa la cola offline transmitiendo las mediciones pendientes al backend.
  */
 export async function flushOfflineQueue(sendFn) {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    console.debug('[AquaReef PWA] Sin conexión a internet. Postergando vaciado de cola offline.');
-    return { synced: 0, pending: (await getPendingOfflineMeasurements()).length };
-  }
-
+  // No se consulta navigator.onLine: puede decir "sin conexión" por error. Si de verdad no hay
+  // red, el primer envío falla con error de red y el ciclo se detiene sin perder nada.
   const queue = await getPendingOfflineMeasurements();
   if (!queue.length) return { synced: 0, pending: 0 };
 
