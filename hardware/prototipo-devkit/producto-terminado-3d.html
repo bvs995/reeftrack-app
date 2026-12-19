@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaReef Sensor — producto terminado (3D)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Helvetica, Arial, sans-serif;
+               background: radial-gradient(ellipse at 50% 35%, #f4f1ec 0%, #d9d3c9 60%, #bdb5a8 100%); }
+  #escena { position: fixed; inset: 0; perspective: 2600px; perspective-origin: 50% 40%; cursor: grab; }
+  #escena:active { cursor: grabbing; }
+  .p3 { position: absolute; transform-style: preserve-3d; }
+  #mundo { left: 50%; top: 36%; }
+  .cara { position: absolute; backface-visibility: hidden; }
+
+  /* ---------- Caja ---------- */
+  .caja-lado { background: linear-gradient(180deg, #eceeee, #d6d9da); border-radius: 6px; }
+  .tapa { background: linear-gradient(160deg, #fbfbfa 0%, #eff0ef 55%, #e2e4e3 100%); border-radius: 22px;
+          box-shadow: inset 0 0 0 2px rgba(0,0,0,.04), inset 0 -10px 30px rgba(0,0,0,.05); transition: opacity .5s; }
+  .tapa.transparente { opacity: .14; }
+  .logo { position: absolute; left: 44px; top: 34px; }
+  .logo b { display: block; font-size: 30px; letter-spacing: .5px; color: #0f5f7a; }
+  .logo span { font-size: 13px; color: #7b8790; letter-spacing: 2px; }
+  .bisel { position: absolute; left: 48px; top: 104px; width: 214px; height: 131px; border-radius: 14px;
+           background: #101317; box-shadow: inset 0 2px 6px rgba(0,0,0,.6), 0 1px 0 #fff; }
+  .pantalla { position: absolute; left: 26px; top: 22px; width: 162px; height: 87px; border-radius: 3px;
+              background: #05080b; overflow: hidden; color: #e8f1f5; font-size: 9px; padding: 4px 6px;
+              box-shadow: 0 0 12px rgba(80,200,255,.12); }
+  .pantalla .enc { display: flex; justify-content: space-between; color: #7fb4c9; font-size: 8px; margin-bottom: 3px; }
+  .fila { display: flex; align-items: center; justify-content: space-between; height: 13.5px; }
+  .fila .n { color: #9fb2bc; }
+  .fila .v { font-weight: bold; font-variant-numeric: tabular-nums; }
+  .pto { width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; display: inline-block; }
+  .verde { background: #2ecc71; box-shadow: 0 0 5px #2ecc71; }
+  .ambar { background: #f5a623; box-shadow: 0 0 5px #f5a623; }
+  .rojo  { background: #e74c3c; box-shadow: 0 0 5px #e74c3c; }
+  .reflejo { position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 40%); pointer-events: none; }
+  .rejilla { position: absolute; left: 372px; top: 128px; width: 84px; height: 84px; border-radius: 50%;
+             background: radial-gradient(circle, #9aa3a8 1.8px, transparent 2.2px) 0 0 / 12px 12px;
+             box-shadow: inset 0 0 0 2px #e4e6e6; }
+  .boton { position: absolute; left: 512px; top: 120px; width: 100px; height: 100px; border-radius: 50%;
+           background: radial-gradient(circle at 40% 35%, #ffffff, #d9dcdd 60%, #bfc4c6 100%);
+           box-shadow: 0 4px 10px rgba(0,0,0,.18), inset 0 -3px 6px rgba(0,0,0,.08); display: flex;
+           align-items: center; justify-content: center; }
+  .boton svg { width: 38px; height: 38px; }
+  .rot { position: absolute; font-size: 11px; letter-spacing: 1.5px; color: #8a959c; text-align: center; }
+  .led { position: absolute; left: 640px; top: 42px; width: 14px; height: 14px; border-radius: 50%;
+         background: #2ecc71; box-shadow: 0 0 10px 3px rgba(46,204,113,.7); animation: latido 3s infinite; }
+  @keyframes latido { 50% { box-shadow: 0 0 4px 1px rgba(46,204,113,.4); } }
+  .puertos { position: absolute; left: 0; right: 0; bottom: 20px; }
+  .puertos div { position: absolute; width: 90px; margin-left: -45px; text-align: center; font-size: 11px;
+                 letter-spacing: 1px; color: #7b8790; font-weight: bold; }
+  .usb { position: absolute; width: 46px; height: 18px; border-radius: 9px; background: #1a1d20;
+         box-shadow: inset 0 0 0 3px #44494d; }
+
+  /* ---------- Interior ---------- */
+  .interior { position: absolute; }
+  .pcb { position: absolute; background: #2e1a47; border-radius: 6px;
+         background-image: radial-gradient(circle, #c9a227 1.5px, transparent 2px); background-size: 25.4px 25.4px; }
+  .modulo { position: absolute; background: #121418; border-radius: 5px; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+  .bornera { position: absolute; width: 44px; height: 30px; background: #1f8a4c; border-radius: 3px;
+             box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); }
+  .bornera::after { content: ""; position: absolute; left: 8px; right: 8px; top: 6px; height: 10px;
+                    background: radial-gradient(circle, #ccc 3px, transparent 4px) 0 0 / 14px 10px; }
+  .pila { position: absolute; border-radius: 30px; background: linear-gradient(90deg, #0d47a1, #1e88e5 45%, #0d47a1); }
+  .ups { position: absolute; background: #0b3d1f; border-radius: 5px; }
+  .serig { position: absolute; color: #f1e6c8; font-size: 11px; font-weight: bold; letter-spacing: 1px; }
+
+  /* ---------- Etiquetas de sondas ---------- */
+  .tag { position: absolute; transform-style: preserve-3d; }
+  .tag div { position: absolute; left: -55px; width: 110px; text-align: center; background: rgba(255,255,255,.92);
+             border-radius: 8px; padding: 5px 6px; font-size: 13px; color: #223; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .tag small { display: block; color: #6a7680; font-size: 11px; }
+
+  /* ---------- Panel ---------- */
+  #panel { position: fixed; z-index: 10; top: 14px; left: 14px; background: rgba(255,255,255,.9); border-radius: 12px;
+           padding: 12px 14px; font-size: 13px; color: #333; max-width: 300px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  #panel h1 { margin: 0 0 4px; font-size: 16px; color: #0f5f7a; }
+  #panel p { margin: 4px 0; color: #5b6670; }
+  #botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button { border: 1px solid #c4c9cc; background: #fff; border-radius: 7px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  button:hover { background: #f1f3f4; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>AquaReef Sensor — terminado</h1>
+  <p>Caja estanca de 140 × 95 × 55 mm con la Waveshare ESP32-C6 (pantalla de 1.47"), la placa portadora y la batería de respaldo.</p>
+  <p>Arrastra para girar · rueda para acercar.</p>
+  <div id="botones">
+    <button id="bDentro">Ver por dentro</button>
+    <button id="bGirar">Girar solo</button>
+    <button id="bFrente">Vista de frente</button>
+    <button id="bAbajo">Ver salidas</button>
+  </div>
+</div>
+
+<div id="escena"><div id="mundo" class="p3"></div></div>
+
+<script>
+// Escala: 5 px = 1 mm. Caja de 140 × 95 × 55 mm. Ejes CSS: X derecha, Y abajo, Z hacia el espectador.
+const W = 700, H = 475, D = 275;
+const mundo = document.getElementById("mundo");
+
+function el(tag, clase, padre, estilo = {}) {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  Object.assign(e.style, estilo);
+  padre.appendChild(e);
+  return e;
+}
+// Cara plana de w×h centrada en el origen del padre, con una transformación
+function cara(padre, w, h, transform, clase = "", estilo = {}) {
+  return el("div", "cara " + clase, padre, { width: w + "px", height: h + "px", left: -w / 2 + "px", top: -h / 2 + "px",
+                                             transform, ...estilo });
+}
+// Cilindro vertical de radio r y alto h (de y a y+h) hecho con caras; color base y sombreado por ángulo
+function cilindro(padre, x, y, z, r, h, color, lados = 16, extra = {}) {
+  const g = el("div", "p3", padre, { transform: `translate3d(${x}px, ${y}px, ${z}px)` });
+  const ancho = 2 * r * Math.tan(Math.PI / lados) + 0.8;
+  for (let i = 0; i < lados; i++) {
+    const a = (360 / lados) * i;
+    const luz = 0.62 + 0.38 * Math.max(0, Math.cos(((a - 35) * Math.PI) / 180));
+    el("div", "cara", g, { width: ancho + "px", height: h + "px", left: -ancho / 2 + "px", top: "0px",
+      background: color, filter: `brightness(${luz.toFixed(2)})`,
+      transform: `rotateY(${a}deg) translateZ(${r}px)`, ...extra });
+  }
+  // tapa inferior
+  el("div", "cara", g, { width: 2 * r + "px", height: 2 * r + "px", left: -r + "px", top: h - r + "px",
+    borderRadius: "50%", background: color, filter: "brightness(.55)", transform: "rotateX(-90deg)" , ...extra});
+  return g;
+}
+
+// ---------- Pared ----------
+cara(mundo, 6000, 4500, `translateZ(${-D / 2 - 40}px) translateY(300px)`, "", {
+  background: "radial-gradient(ellipse at 50% 30%, #f3efe8 0%, #e2dbd0 55%, #cfc6b8 100%)" });
+
+// ---------- Caja ----------
+const caja = el("div", "p3", mundo);
+const tapa = cara(caja, W, H, `translateZ(${D / 2}px)`, "tapa");
+cara(caja, W, H, `rotateY(180deg) translateZ(${D / 2}px)`, "caja-lado");
+const der = cara(caja, D, H, `rotateY(90deg) translateZ(${W / 2}px)`, "caja-lado", { background: "linear-gradient(90deg,#e6e8e8,#c9cdcf)" });
+cara(caja, D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, "caja-lado", { background: "linear-gradient(90deg,#c9cdcf,#e6e8e8)" });
+cara(caja, W, D, `rotateX(90deg) translateZ(${H / 2}px)`, "caja-lado", { background: "linear-gradient(0deg,#f4f5f5,#e3e5e5)" });
+const abajo = cara(caja, W, D, `rotateX(-90deg) translateZ(${H / 2}px)`, "caja-lado", { background: "#c3c7c9" });
+// Junta de la tapa (línea alrededor)
+cara(caja, W + 6, H + 6, `translateZ(${D / 2 - 22}px)`, "", { border: "3px solid #b9bfc2", borderRadius: "24px", backfaceVisibility: "visible" });
+
+// Frente: logo, pantalla, rejilla del zumbador, botón, LED, rotulado de salidas
+tapa.innerHTML = `
+  <div class="logo"><b>AquaReef</b><span>MONITOR DE ACUARIO</span></div>
+  <div class="led"></div><div class="rot" style="left:612px;top:62px;width:70px">ESTADO</div>
+  <div class="bisel"><div class="pantalla" id="pantalla"></div><div class="reflejo"></div></div>
+  <div class="rejilla"></div><div class="rot" style="left:364px;top:226px;width:100px">ALARMA</div>
+  <div class="boton"><svg viewBox="0 0 24 24" fill="none" stroke="#6b767d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></div>
+  <div class="rot" style="left:512px;top:232px;width:100px">SILENCIAR</div>
+  <div class="puertos" id="puertos"></div>`;
+// USB-C en el lado derecho
+const usb = el("div", "usb", der, { left: (D / 2 - 23) + "px", top: "300px" });
+el("div", "rot", der, { left: (D / 2 - 60) + "px", top: "326px", width: "120px" }).textContent = "USB-C · ACTUALIZAR";
+
+// ---------- Salidas por abajo: prensaestopas + cables ----------
+const SALIDAS = [
+  ["TEMP 1", "acuario", 300, "#2a2d30"],
+  ["TEMP 2", "sump", 400, "#2a2d30"],
+  ["NIVEL", "ultrasónico", 300, "#2a2d30"],
+  ["pH", "electrodo", 400, "#2a2d30"],
+  ["SAL", "conductividad", 300, "#2a2d30"],
+  ["FUGA", "piso", 400, "#2a2d30"],
+  ["5V", "adaptador", 300, "#f2f2f2"],
+];
+const ZS = D / 2 - 70;  // salidas cerca del frente
+const sep = 92, x0 = -((SALIDAS.length - 1) * sep) / 2;
+const puertos = document.getElementById("puertos");
+const tags = [];
+SALIDAS.forEach(([nombre, desc, largo, colorCable], i) => {
+  const x = x0 + i * sep;
+  // rotulado en el frente, alineado con su salida
+  el("div", "", puertos, { left: (W / 2 + x) + "px" }).textContent = nombre;
+  // prensaestopas (tuerca gris + capuchón)
+  cilindro(caja, x, H / 2, ZS, 30, 14, "#8d969b", 16);
+  cilindro(caja, x, H / 2 + 14, ZS, 22, 18, "#6f787d", 16);
+  // cable con desvanecido al final
+  const fade = { maskImage: "linear-gradient(to bottom, #000 72%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 72%, transparent)" };
+  cilindro(caja, x, H / 2 + 32, ZS, 8, largo, colorCable, 10, fade);
+  // etiqueta que siempre mira al espectador
+  const t = el("div", "tag", caja, {});
+  t.dataset.x = x; t.dataset.y = H / 2 + 32 + largo * 0.72 + 14;
+  t.innerHTML = `<div>${nombre}<small>${desc}</small></div>`;
+  tags.push(t);
+});
+
+// ---------- Interior (se ve con "Ver por dentro") ----------
+const interior = el("div", "interior", caja, { width: W + "px", height: H + "px", left: -W / 2 + "px", top: -H / 2 + "px",
+                                              transform: `translateZ(${D / 2 - 60}px)`, transformStyle: "preserve-3d" });
+interior.innerHTML = `
+  <div class="pcb" style="left:22px;top:78px;width:330px;height:270px"></div>
+  <div class="serig" style="left:40px;top:318px">AQUAREEF SENSOR v0.2</div>
+  <div class="modulo" style="left:36px;top:112px;width:240px;height:116px">
+     <div style="position:absolute;left:38px;top:14px;width:162px;height:87px;background:#05080b;border-radius:3px"></div>
+     <div class="serig" style="left:206px;top:46px;font-size:9px;writing-mode:vertical-rl">ESP32-C6</div></div>
+  <div class="bornera" style="left:40px;top:256px"></div><div class="bornera" style="left:90px;top:256px"></div>
+  <div class="bornera" style="left:140px;top:256px"></div><div class="bornera" style="left:190px;top:256px"></div>
+  <div class="bornera" style="left:240px;top:256px"></div><div class="bornera" style="left:290px;top:256px"></div>
+  <div style="position:absolute;left:290px;top:110px;width:46px;height:46px;border-radius:50%;background:#141414;box-shadow:inset 0 0 0 6px #2b2b2b"></div>
+  <div class="serig" style="left:288px;top:160px;font-size:9px">BZ1</div>
+  <div class="ups" style="left:392px;top:250px;width:170px;height:110px"></div>
+  <div class="serig" style="left:408px;top:300px">UPS 5V</div>
+  <div class="pila" style="left:590px;top:60px;width:92px;height:330px"></div>
+  <div class="serig" style="left:604px;top:214px;writing-mode:vertical-rl;color:#fff">18650 · 3000 mAh</div>
+  <div style="position:absolute;left:392px;top:90px;width:170px;height:140px;border-radius:8px;background:#1d6e8f;opacity:.9"></div>
+  <div class="serig" style="left:404px;top:146px">ADS1115 + EC/pH</div>
+  <div class="serig" style="left:404px;top:164px;font-size:9px;color:#cfe9f3">con aisladores</div>`;
+interior.style.visibility = "hidden";
+
+// ---------- Pantalla con lecturas ----------
+const pantalla = document.getElementById("pantalla");
+const estado = (v, verde, ambar) => (v >= verde[0] && v <= verde[1]) ? "verde" : (v >= ambar[0] && v <= ambar[1]) ? "ambar" : "rojo";
+let t0 = 0;
+function pintar() {
+  t0 += 1;
+  const temp = 25.3 + Math.sin(t0 / 3) * 0.15;
+  const ph = 8.14 + Math.sin(t0 / 4) * 0.03;
+  const sal = 36.3 + Math.sin(t0 / 5) * 0.1;
+  const h = new Date(); const hora = h.getHours().toString().padStart(2, "0") + ":" + h.getMinutes().toString().padStart(2, "0");
+  const fila = (n, v, cls) => `<div class="fila"><span class="n">${n}</span><span><span class="v">${v}</span><i class="pto ${cls}"></i></span></div>`;
+  pantalla.innerHTML = `<div class="enc"><span>AquaReef</span><span>${hora} · WiFi</span></div>` +
+    fila("Temp", temp.toFixed(1) + " °C", estado(temp, [24, 26.5], [23, 27.5])) +
+    fila("pH", ph.toFixed(2), estado(ph, [7.95, 8.35], [7.8, 8.5])) +
+    fila("Salinidad", sal.toFixed(1) + " ppt", estado(sal, [34, 36], [33, 37])) +
+    fila("Nivel · Fuga", "OK · No", "verde");
+}
+pintar(); setInterval(pintar, 2000);
+
+// ---------- Cámara ----------
+let rx = -12, ry = -26, zoom = 1.0, girar = false;
+const VISTAS = { inicial: [-14, -30], frente: [0, 0], abajo: [38, -18] };
+function render() {
+  mundo.style.transform = `scale(${zoom}) rotateX(${rx}deg) rotateY(${ry}deg)`;
+  // etiquetas siempre de frente
+  tags.forEach((t) => {
+    t.style.transform = `translate3d(${t.dataset.x}px, ${t.dataset.y}px, ${ZS + 40}px) rotateY(${-ry}deg) rotateX(${-rx}deg)`;
+  });
+}
+render();
+const escena = document.getElementById("escena");
+let arrastrando = null;
+escena.addEventListener("pointerdown", (e) => { arrastrando = [e.clientX, e.clientY, rx, ry]; escena.setPointerCapture(e.pointerId); });
+escena.addEventListener("pointermove", (e) => {
+  if (!arrastrando) return;
+  ry = arrastrando[3] + (e.clientX - arrastrando[0]) * 0.3;
+  rx = arrastrando[2] - (e.clientY - arrastrando[1]) * 0.3;
+  ry = Math.max(-70, Math.min(70, ry)); rx = Math.max(-45, Math.min(50, rx));
+  render();
+});
+escena.addEventListener("pointerup", () => (arrastrando = null));
+escena.addEventListener("wheel", (e) => { e.preventDefault(); zoom = Math.max(0.3, Math.min(1.6, zoom * (e.deltaY > 0 ? 0.92 : 1.08))); render(); }, { passive: false });
+
+let dir = 1;
+setInterval(() => {
+  if (!girar) return;
+  ry += 0.25 * dir; if (Math.abs(ry) > 55) dir = -dir; render();
+}, 30);
+function irA([x, y]) { rx = x; ry = y; render(); }
+document.getElementById("bFrente").onclick = () => irA(VISTAS.frente);
+document.getElementById("bAbajo").onclick = () => irA(VISTAS.abajo);
+document.getElementById("bGirar").onclick = (e) => { girar = !girar; e.target.textContent = girar ? "Detener giro" : "Girar solo"; };
+let dentro = false;
+document.getElementById("bDentro").onclick = (e) => {
+  dentro = !dentro;
+  tapa.classList.toggle("transparente", dentro);
+  interior.style.visibility = dentro ? "visible" : "hidden";
+  e.target.textContent = dentro ? "Cerrar tapa" : "Ver por dentro";
+};
+</script>
+</body>
+</html>

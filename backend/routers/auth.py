@@ -21,6 +21,8 @@ from backend.models import (
     MaintenanceTask,
     WaterChange,
     PushSubscription,
+    SensorDevice,
+    SensorReading,
     DiagnosticAudit,
     DiagnosticFeedback,
     UserRegister,
@@ -650,6 +652,8 @@ def export_user_data(
     tasks = db.query(MaintenanceTask).filter(MaintenanceTask.user_id == current_user.id).all()
     water_changes = db.query(WaterChange).filter(WaterChange.user_id == current_user.id).all()
     push_subs = db.query(PushSubscription).filter(PushSubscription.user_id == current_user.id).all()
+    sensor_devices = db.query(SensorDevice).filter(SensorDevice.user_id == current_user.id).all()
+    sensor_readings = db.query(SensorReading).filter(SensorReading.user_id == current_user.id).order_by(SensorReading.recorded_at.asc()).all()
 
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -714,6 +718,29 @@ def export_user_data(
         "push_subscriptions": [
             {"id": ps.id, "endpoint": ps.endpoint}
             for ps in push_subs
+        ],
+        "sensor_devices": [
+            {
+                "id": d.id,
+                "tank_id": d.tank_id,
+                "name": d.name,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+                "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
+                "revoked_at": d.revoked_at.isoformat() if d.revoked_at else None,
+            }
+            for d in sensor_devices
+        ],
+        "sensor_readings": [
+            {
+                "device_id": r.device_id,
+                "tank_id": r.tank_id,
+                "recorded_at": r.recorded_at.isoformat() if r.recorded_at else None,
+                "temperature": r.temperature,
+                "ph": r.ph,
+                "ph_calibrated": r.ph_calibrated,
+                "level_cm": r.level_cm,
+            }
+            for r in sensor_readings
         ]
     }
 
@@ -767,6 +794,8 @@ def delete_user_account(
     db.query(DiagnosticFeedback).filter(DiagnosticFeedback.user_id == user_id).delete()
     db.query(DiagnosticAudit).filter(DiagnosticAudit.user_id == user_id).delete()
     db.query(PushSubscription).filter(PushSubscription.user_id == user_id).delete()
+    db.query(SensorReading).filter(SensorReading.user_id == user_id).delete()
+    db.query(SensorDevice).filter(SensorDevice.user_id == user_id).delete()
     db.query(RefreshToken).filter(RefreshToken.user_id == user_id).delete()
     db.query(PasswordResetToken).filter(PasswordResetToken.user_id == user_id).delete()
     db.query(UserDailyQuota).filter(UserDailyQuota.user_id == user_id).delete()

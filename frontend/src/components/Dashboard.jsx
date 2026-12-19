@@ -21,6 +21,7 @@ import {
   Wrench
 } from 'lucide-react';
 import QuickEntryForm from './QuickEntryForm';
+import SensorPanel from './SensorPanel';
 import { updateAquariumVolume, fetchMaintenanceTasks, completeMaintenanceTask } from '../api';
 import { getProfileConfig, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
@@ -368,6 +369,9 @@ export default function Dashboard({
           />
         </div>
       )}
+
+      {/* Sensor AquaReef (ESP32): lecturas automáticas en vivo */}
+      <SensorPanel tankId={tankId} />
 
       {/* Alertas Predictivas Inteligentes */}
       {alerts.length > 0 && (

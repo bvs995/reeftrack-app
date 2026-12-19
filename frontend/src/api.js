@@ -596,6 +596,41 @@ export async function deleteWaterChange(tankId, waterChangeId) {
   return true;
 }
 
+// ----------------- SENSORES AQUAREEF (ESP32) -----------------
+
+async function jsonOrThrow(res, fallback) {
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error((typeof errData.detail === 'string' && errData.detail) || fallback);
+  }
+  return res.json();
+}
+
+export async function fetchSensorDevices(tankId) {
+  const res = await authFetch(`/devices?tank_id=${encodeURIComponent(tankId)}`);
+  return jsonOrThrow(res, 'Error al obtener los sensores');
+}
+
+// Devuelve el dispositivo con su token. El token solo llega esta vez.
+export async function createSensorDevice(tankId, name) {
+  const res = await authFetch('/devices', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tank_id: tankId, name }),
+  });
+  return jsonOrThrow(res, 'Error al registrar el sensor');
+}
+
+export async function revokeSensorDevice(deviceId) {
+  const res = await authFetch(`/devices/${deviceId}`, { method: 'DELETE' });
+  return jsonOrThrow(res, 'Error al dar de baja el sensor');
+}
+
+export async function fetchSensorReadings(tankId, hours = 24) {
+  const res = await authFetch(`/tanks/${tankId}/sensor-readings?hours=${hours}`);
+  return jsonOrThrow(res, 'Error al obtener las lecturas del sensor');
+}
+
 // ----------------- MANTENIMIENTO MECÁNICO Y EQUIPO -----------------
 
 export async function fetchMaintenanceTasks(tankId, includeDisabled = true) {

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" font-family="Helvetica, Arial, sans-serif">
+<rect width="1100" height="800" fill="#fbfaf7"/>
+<text x="550.0" y="34" font-size="20" text-anchor="middle" font-weight="bold" fill="#222">AquaReef — prototipo en ESP32 DevKit (diagrama de conexiones)</text>
+<text x="550.0" y="56" font-size="13" text-anchor="middle" font-weight="normal" fill="#555">Las etiquetas 5V, 3V3 y GND significan: conéctalo al pin con ese nombre (todos los GND van unidos).</text>
+<rect x="440" y="160" width="200" height="430" rx="10" fill="#263238" stroke="#333" stroke-width="2"/>
+<text x="452" y="184" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">ESP32 DevKit</text>
+<text x="452" y="202" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">WROOM-32</text>
+<polyline points="475,160 475,130" fill="none" stroke="#ef6c00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="475" cy="160" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="452" y="107" width="46" height="22" rx="6" fill="#ef6c00"/>
+<text x="475.0" y="123" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">3V3</text>
+<polyline points="540,160 540,130" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="160" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="517" y="107" width="46" height="22" rx="6" fill="#d32f2f"/>
+<text x="540.0" y="123" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">5V</text>
+<polyline points="605,160 605,130" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="605" cy="160" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="582" y="107" width="46" height="22" rx="6" fill="#222222"/>
+<text x="605.0" y="123" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<text x="640" y="108" font-size="12" text-anchor="start" font-weight="normal" fill="#555">5V = pin VIN (o 5V) de la ESP32</text>
+<text x="452" y="254" font-size="13" text-anchor="start" font-weight="bold" fill="#fff">GPIO4</text>
+<text x="452" y="434" font-size="13" text-anchor="start" font-weight="bold" fill="#fff">GPIO5</text>
+<text x="452" y="504" font-size="13" text-anchor="start" font-weight="bold" fill="#fff">GPIO18</text>
+<text x="628" y="239" font-size="13" text-anchor="end" font-weight="bold" fill="#fff">GPIO22 (SCL)</text>
+<text x="628" y="269" font-size="13" text-anchor="end" font-weight="bold" fill="#fff">GPIO21 (SDA)</text>
+<text x="540.0" y="576" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GPIO26</text>
+<rect x="40" y="170" width="200" height="140" rx="10" fill="#1565c0" stroke="#333" stroke-width="2"/>
+<text x="52" y="194" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">DS18B20</text>
+<text x="52" y="212" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">sonda de temperatura</text>
+<text x="52" y="230" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">cable rojo</text>
+<text x="52" y="260" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">cable amarillo</text>
+<text x="52" y="290" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">cable negro</text>
+<polyline points="240,225 290,225" fill="none" stroke="#ef6c00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="225" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="290" y="214" width="46" height="22" rx="6" fill="#ef6c00"/>
+<text x="313.0" y="230" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">3V3</text>
+<polyline points="240,250 440,250" fill="none" stroke="#1e88e5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="250" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="440" cy="250" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="365" cy="250" r="5" fill="#1e88e5"/>
+<polyline points="365,250 365,236" fill="none" stroke="#1e88e5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="356" y="196" width="18" height="40" rx="3" fill="#f5e6c8" stroke="#1e88e5" stroke-width="2.5"/>
+<text x="379" y="220.0" font-size="12" text-anchor="start" font-weight="bold" fill="#222">R1 4.7 kΩ</text>
+<polyline points="365,196 365,184" fill="none" stroke="#ef6c00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="342" y="161" width="46" height="22" rx="6" fill="#ef6c00"/>
+<text x="365.0" y="177" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">3V3</text>
+<polyline points="240,285 290,285" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="285" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="290" y="274" width="46" height="22" rx="6" fill="#222222"/>
+<text x="313.0" y="290" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<rect x="40" y="380" width="200" height="170" rx="10" fill="#00695c" stroke="#333" stroke-width="2"/>
+<text x="52" y="404" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">JSN-SR04T</text>
+<text x="52" y="422" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">sensor ultrasónico (nivel)</text>
+<text x="228" y="409" font-size="12" text-anchor="end" font-weight="bold" fill="#fff">5V</text>
+<text x="228" y="434" font-size="12" text-anchor="end" font-weight="bold" fill="#fff">Trig</text>
+<text x="228" y="464" font-size="12" text-anchor="end" font-weight="bold" fill="#fff">Echo</text>
+<text x="228" y="524" font-size="12" text-anchor="end" font-weight="bold" fill="#fff">GND</text>
+<polyline points="240,405 275,405" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="405" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="275" y="394" width="46" height="22" rx="6" fill="#d32f2f"/>
+<text x="298.0" y="410" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">5V</text>
+<polyline points="240,430 440,430" fill="none" stroke="#8e24aa" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="430" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="440" cy="430" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<polyline points="240,460 280,460" fill="none" stroke="#00897b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="460" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="280" y="451" width="60" height="18" rx="3" fill="#f5e6c8" stroke="#00897b" stroke-width="2.5"/>
+<text x="310.0" y="446" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">R2 1 kΩ</text>
+<polyline points="340,460 380,460 380,500 440,500" fill="none" stroke="#00897b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="440" cy="500" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="380" cy="500" r="5" fill="#00897b"/>
+<polyline points="380,500 380,520" fill="none" stroke="#00897b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="371" y="520" width="18" height="50" rx="3" fill="#f5e6c8" stroke="#00897b" stroke-width="2.5"/>
+<text x="366" y="549.0" font-size="12" text-anchor="end" font-weight="bold" fill="#222">R3 2 kΩ</text>
+<polyline points="380,570 380,590" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="357" y="591" width="46" height="22" rx="6" fill="#222222"/>
+<text x="380.0" y="607" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<polyline points="240,520 275,520" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="520" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="275" y="509" width="46" height="22" rx="6" fill="#222222"/>
+<text x="298.0" y="525" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<text x="140" y="575" font-size="12" text-anchor="middle" font-weight="normal" fill="#00695c">Echo sale a 5 V: R2/R3 lo bajan a 3.3 V</text>
+<rect x="840" y="110" width="220" height="240" rx="10" fill="#4527a0" stroke="#333" stroke-width="2"/>
+<text x="852" y="134" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">ADS1115</text>
+<text x="852" y="152" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">convertidor de 16 bits (I2C)</text>
+<text x="854" y="179" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">VDD</text>
+<circle cx="840" cy="175" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="239" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">SCL</text>
+<circle cx="840" cy="235" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="269" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">SDA</text>
+<circle cx="840" cy="265" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="209" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">GND</text>
+<circle cx="840" cy="205" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="299" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">ADDR</text>
+<circle cx="840" cy="295" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="334" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">A0</text>
+<circle cx="840" cy="330" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<polyline points="840,175 800,175" fill="none" stroke="#ef6c00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="754" y="164" width="46" height="22" rx="6" fill="#ef6c00"/>
+<text x="777.0" y="180" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">3V3</text>
+<polyline points="840,205 800,205" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="754" y="194" width="46" height="22" rx="6" fill="#222222"/>
+<text x="777.0" y="210" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<polyline points="640,235 840,235" fill="none" stroke="#6d4c41" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="640" cy="235" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<polyline points="640,265 840,265" fill="none" stroke="#2e7d32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="640" cy="265" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<polyline points="840,295 800,295" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="754" y="284" width="46" height="22" rx="6" fill="#222222"/>
+<text x="777.0" y="300" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<text x="910" y="299" font-size="11" text-anchor="start" font-weight="normal" fill="#ddd">(dirección 0x48)</text>
+<rect x="840" y="370" width="220" height="210" rx="10" fill="#ad1457" stroke="#333" stroke-width="2"/>
+<text x="852" y="394" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">Módulo de pH</text>
+<text x="852" y="412" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">con electrodo en el conector BNC</text>
+<text x="854" y="444" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">Po</text>
+<circle cx="840" cy="440" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="484" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">G</text>
+<circle cx="840" cy="480" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="524" font-size="12" text-anchor="start" font-weight="bold" fill="#fff">V+</text>
+<circle cx="840" cy="520" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="854" y="560" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">To y Do: sin conectar</text>
+<polyline points="840,440 800,440" fill="none" stroke="#c2185b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="740" y="431" width="60" height="18" rx="3" fill="#f5e6c8" stroke="#c2185b" stroke-width="2.5"/>
+<text x="770.0" y="426" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">R4 10 kΩ</text>
+<polyline points="740,440 720,440 720,330 840,330" fill="none" stroke="#c2185b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="720" cy="440" r="5" fill="#c2185b"/>
+<polyline points="720,440 720,465" fill="none" stroke="#c2185b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="711" y="465" width="18" height="50" rx="3" fill="#f5e6c8" stroke="#c2185b" stroke-width="2.5"/>
+<text x="706" y="494.0" font-size="12" text-anchor="end" font-weight="bold" fill="#222">R5 20 kΩ</text>
+<polyline points="720,515 720,535" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="697" y="536" width="46" height="22" rx="6" fill="#222222"/>
+<text x="720.0" y="552" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<polyline points="840,480 800,480" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="754" y="469" width="46" height="22" rx="6" fill="#222222"/>
+<text x="777.0" y="485" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<polyline points="840,520 800,520" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="754" y="509" width="46" height="22" rx="6" fill="#d32f2f"/>
+<text x="777.0" y="525" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">5V</text>
+<text x="830" y="600" font-size="12" text-anchor="middle" font-weight="normal" fill="#ad1457">R4/R5 bajan la señal de pH a un nivel seguro para el ADS1115</text>
+<text x="830" y="616" font-size="12" text-anchor="middle" font-weight="normal" fill="#ad1457">(R5 = una de 20 kΩ o dos de 10 kΩ en serie)</text>
+<rect x="440" y="650" width="200" height="110" rx="10" fill="#37474f" stroke="#333" stroke-width="2"/>
+<text x="452" y="674" font-size="15" text-anchor="start" font-weight="bold" fill="#fff">Relevador 1 canal</text>
+<text x="452" y="692" font-size="12" text-anchor="start" font-weight="normal" fill="#eee">5 V (activo en bajo)</text>
+<text x="475" y="745" font-size="12" text-anchor="middle" font-weight="bold" fill="#fff">VCC</text>
+<text x="540" y="745" font-size="12" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<text x="605" y="745" font-size="12" text-anchor="middle" font-weight="bold" fill="#fff">IN</text>
+<polyline points="605,590 605,650" fill="none" stroke="#3949ab" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="605" cy="590" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="605" cy="650" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<polyline points="475,650 475,628" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="475" cy="650" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="452" y="606" width="46" height="22" rx="6" fill="#d32f2f"/>
+<text x="475.0" y="622" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">5V</text>
+<polyline points="540,650 540,628" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="650" r="4.5" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="517" y="606" width="46" height="22" rx="6" fill="#222222"/>
+<text x="540" y="622" font-size="13" text-anchor="middle" font-weight="bold" fill="#fff">GND</text>
+<text x="660" y="700" font-size="12" text-anchor="start" font-weight="normal" fill="#37474f">Prueba solo con un LED o algo de 12 V.</text>
+<text x="660" y="716" font-size="12" text-anchor="start" font-weight="bold" fill="#c62828">No le conectes 127 V cerca del agua.</text>
+<text x="40" y="640" font-size="14" text-anchor="start" font-weight="bold" fill="#222">Colores de cable</text>
+<polyline points="40,660 70,660" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78" y="664" font-size="12" text-anchor="start" font-weight="normal" fill="#222">5 V</text>
+<polyline points="40,682 70,682" fill="none" stroke="#ef6c00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78" y="686" font-size="12" text-anchor="start" font-weight="normal" fill="#222">3.3 V</text>
+<polyline points="40,704 70,704" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78" y="708" font-size="12" text-anchor="start" font-weight="normal" fill="#222">GND (tierra)</text>
+<polyline points="40,726 70,726" fill="none" stroke="#1e88e5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78" y="730" font-size="12" text-anchor="start" font-weight="normal" fill="#222">temperatura</text>
+<polyline points="40,748 70,748" fill="none" stroke="#8e24aa" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78" y="752" font-size="12" text-anchor="start" font-weight="normal" fill="#222">nivel: disparo</text>
+<polyline points="230,660 260,660" fill="none" stroke="#00897b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="268" y="664" font-size="12" text-anchor="start" font-weight="normal" fill="#222">nivel: eco</text>
+<polyline points="230,682 260,682" fill="none" stroke="#2e7d32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="268" y="686" font-size="12" text-anchor="start" font-weight="normal" fill="#222">I2C SDA</text>
+<polyline points="230,704 260,704" fill="none" stroke="#6d4c41" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="268" y="708" font-size="12" text-anchor="start" font-weight="normal" fill="#222">I2C SCL</text>
+<polyline points="230,726 260,726" fill="none" stroke="#c2185b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="268" y="730" font-size="12" text-anchor="start" font-weight="normal" fill="#222">pH</text>
+<polyline points="230,748 260,748" fill="none" stroke="#3949ab" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="268" y="752" font-size="12" text-anchor="start" font-weight="normal" fill="#222">relevador</text>
+</svg>
