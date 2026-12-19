@@ -14,6 +14,9 @@
 // Comandos (escríbelos en el Monitor Serie y presiona Enter):
 //   cal 6.86 → calibra con la sonda en la solución de ese pH (escribe el valor de tu sobre).
 //              Primero la neutra (entre 6 y 8, p. ej. 6.86) y luego otra (4.01 o 9.18).
+//              Con la sonda de temperatura en la misma solución, corrige el valor del sobre
+//              (que es a 25 °C) a la temperatura real y espera a que la lectura se estabilice.
+//              Después, cada lectura de pH se compensa con la temperatura del agua.
 //   cal7 / cal4 / cal10 → atajos para soluciones de pH 7.0, 4.0 y 10.0 exactos
 //   borrarcal → borra la calibración guardada
 //   rele on / rele off → prueba el relevador
@@ -72,7 +75,7 @@ const float FACTOR_DIVISOR_PH = (R4_KOHM + R5_KOHM) / R5_KOHM;
 const unsigned long INTERVALO_MS = 2000;
 const unsigned long ENVIO_MS = 5UL * 60UL * 1000UL;   // cada 5 min (el servidor puede sugerir otro)
 const unsigned long REINTENTO_MS = 60UL * 1000UL;     // tras un fallo (p. ej. servidor despertando)
-const char* VERSION_FW = "0.2";
+const char* VERSION_FW = "0.3";
 
 OneWire oneWire(PIN_TEMP);
 DallasTemperature sondas(&oneWire);
@@ -86,6 +89,10 @@ bool adsOk = false;
 // Calibración de pH: voltaje a pH 7 y voltaje a un segundo punto (pH 4 o 10)
 // Punto neutro (pH calP7, entre 6 y 8) y segundo punto (pH calPB). Ambos con su voltaje.
 float calP7 = NAN, calV7 = NAN, calVB = NAN, calPB = NAN;
+// Temperatura del agua (°C) cuando se tomó cada punto; NAN si no había sonda.
+float calT7 = NAN, calTB = NAN;
+// Última temperatura válida de la sonda 1 (para compensar el pH)
+float tempAgua = NAN;
 String linea;
 
 // WiFi y servidor (se guardan en la memoria del ESP32 con los comandos wifi / token / servidor)
@@ -183,8 +190,66 @@ bool phCalibrado() {
   return !isnan(calP7) && !isnan(calV7) && !isnan(calVB) && !isnan(calPB) && fabsf(calVB - calV7) > 0.05f;
 }
 
-float voltajeAPh(float v) {
-  if (phCalibrado()) return calP7 + (v - calV7) * (calPB - calP7) / (calVB - calV7);
+// Lee la sonda de temperatura 1 ahora mismo. Si no había sonda, la vuelve a buscar
+// (por si se conectó después de arrancar). Devuelve NAN si no hay lectura.
+float leerTempAhora() {
+#if USAR_TEMP
+  if (sondas.getDeviceCount() == 0) sondas.begin();
+  if (sondas.getDeviceCount() == 0) return NAN;
+  sondas.requestTemperatures();
+  float t = sondas.getTempCByIndex(0);
+  if (t == DEVICE_DISCONNECTED_C || t < -5.0f || t > 60.0f) return NAN;
+  return t;
+#else
+  return NAN;
+#endif
+}
+
+// pH real de las soluciones de calibración según la temperatura (tablas DIN 19266 / NIST,
+// de 0 a 40 °C cada 5 °C). El valor impreso en el sobre es a 25 °C.
+struct TablaSolucion { float nominal; float ph[9]; };
+const TablaSolucion SOLUCIONES[] = {
+  { 4.01f, { 4.00f, 4.00f, 4.00f, 4.00f, 4.00f, 4.01f, 4.01f, 4.02f, 4.03f } },
+  { 4.00f, { 4.00f, 4.00f, 4.00f, 4.00f, 4.00f, 4.00f, 4.01f, 4.02f, 4.03f } },
+  { 6.86f, { 6.98f, 6.95f, 6.92f, 6.90f, 6.88f, 6.86f, 6.85f, 6.84f, 6.84f } },
+  { 7.00f, { 7.11f, 7.08f, 7.06f, 7.04f, 7.02f, 7.00f, 6.99f, 6.98f, 6.97f } },
+  { 9.18f, { 9.46f, 9.39f, 9.33f, 9.28f, 9.23f, 9.18f, 9.14f, 9.10f, 9.07f } },
+  { 10.00f, { 10.32f, 10.25f, 10.18f, 10.12f, 10.06f, 10.00f, 9.96f, 9.92f, 9.88f } },
+  { 10.01f, { 10.32f, 10.25f, 10.18f, 10.12f, 10.06f, 10.01f, 9.97f, 9.93f, 9.89f } },
+};
+
+// Devuelve el pH real de la solución a la temperatura t. Si el valor no está en la tabla
+// o no hay temperatura, devuelve el valor tal cual.
+float phSolucionATemp(float nominal, float t) {
+  if (isnan(t)) return nominal;
+  for (const auto& s : SOLUCIONES) {
+    if (fabsf(s.nominal - nominal) > 0.005f) continue;
+    float x = constrain(t, 0.0f, 40.0f) / 5.0f;
+    int i = (int)x;
+    if (i >= 8) return s.ph[8];
+    float f = x - i;
+    return s.ph[i] + (s.ph[i + 1] - s.ph[i]) * f;
+  }
+  return nominal;
+}
+
+// Temperatura promedio de la calibración (para la pendiente), o NAN.
+float tempCalibracion() {
+  if (!isnan(calT7) && !isnan(calTB)) return (calT7 + calTB) / 2.0f;
+  if (!isnan(calT7)) return calT7;
+  return calTB;
+}
+
+// Convierte el voltaje a pH. La pendiente del electrodo cambia con la temperatura
+// (ecuación de Nernst, proporcional a la temperatura absoluta): si se conoce la temperatura
+// de la calibración y la del agua ahora, la ajusta.
+float voltajeAPh(float v, float t) {
+  if (phCalibrado()) {
+    float pendiente = (calVB - calV7) / (calPB - calP7);
+    float tc = tempCalibracion();
+    if (!isnan(t) && !isnan(tc)) pendiente *= (t + 273.15f) / (tc + 273.15f);
+    return calP7 + (v - calV7) / pendiente;
+  }
   // Sin calibrar: valores típicos del módulo (pH 7 ≈ 2.5 V, ≈ -0.18 V por unidad). Solo orientativo.
   return 7.0f + (2.5f - v) / 0.18f;
 }
@@ -195,32 +260,82 @@ void cargarCalibracion() {
   calP7 = prefs.getFloat("p7", isnan(calV7) ? NAN : 7.0f);  // calibraciones viejas eran a 7.0
   calVB = prefs.getFloat("vb", NAN);
   calPB = prefs.getFloat("pb", NAN);
+  calT7 = prefs.getFloat("t7", NAN);
+  calTB = prefs.getFloat("tb", NAN);
   prefs.end();
+}
+
+void guardarFloat(const char* k, float v) {
+  if (isnan(v)) prefs.remove(k); else prefs.putFloat(k, v);
 }
 
 void guardarCalibracion() {
   prefs.begin("aquareef", false);
-  if (isnan(calV7)) prefs.remove("v7"); else prefs.putFloat("v7", calV7);
-  if (isnan(calP7)) prefs.remove("p7"); else prefs.putFloat("p7", calP7);
-  if (isnan(calVB)) prefs.remove("vb"); else prefs.putFloat("vb", calVB);
-  if (isnan(calPB)) prefs.remove("pb"); else prefs.putFloat("pb", calPB);
+  guardarFloat("v7", calV7);
+  guardarFloat("p7", calP7);
+  guardarFloat("vb", calVB);
+  guardarFloat("pb", calPB);
+  guardarFloat("t7", calT7);
+  guardarFloat("tb", calTB);
   prefs.end();
 }
 
-void calibrar(float phSolucion) {
+// Espera a que el voltaje deje de moverse: lee cada 2 s y acepta cuando 4 lecturas seguidas
+// cambian menos de 2 mV (≈ 0.01 de pH). Máximo 3 minutos.
+float esperarVoltajeEstable(bool& estable) {
+  float prev = leerVoltajePh();
+  int quietas = 0;
+  unsigned long inicio = millis();
+  while (millis() - inicio < 180000UL) {
+    delay(2000);
+    float v = leerVoltajePh();
+    float dif = fabsf(v - prev);
+    quietas = dif < 0.002f ? quietas + 1 : 0;
+    Serial.printf("   %.3f V (cambio %.1f mV)%s\n", v, dif * 1000.0f, quietas >= 3 ? " - estable" : "");
+    prev = v;
+    if (quietas >= 3) { estable = true; return v; }
+  }
+  estable = false;
+  return prev;
+}
+
+void calibrar(float phSobre) {
   if (!adsOk) { Serial.println(">> No se detecta el ADS1115; no se puede calibrar."); return; }
-  if (phSolucion < 1.0f || phSolucion > 13.0f) { Serial.println(">> Valor de pH no válido. Ejemplo: cal 6.86"); return; }
-  Serial.printf(">> Calibrando a pH %.2f: deja la sonda quieta en la solución...\n", phSolucion);
-  delay(3000);
-  float v = leerVoltajePh();
-  bool neutra = phSolucion >= 6.0f && phSolucion <= 8.0f;
-  if (neutra) { calV7 = v; calP7 = phSolucion; }
-  else { calVB = v; calPB = phSolucion; }
+  if (phSobre < 1.0f || phSobre > 13.0f) { Serial.println(">> Valor de pH no válido. Ejemplo: cal 6.86"); return; }
+  float t = leerTempAhora();
+  if (isnan(t)) {
+    Serial.println(">> OJO: no hay lectura de temperatura. Se calibra con el valor del sobre (a 25 °C)");
+    Serial.println("   y sin compensación. Conecta la sonda de temperatura y repite si puedes.");
+  }
+  Serial.printf(">> Calibrando con la solución de pH %.2f: deja la sonda quieta, esperando que se estabilice...\n", phSobre);
+  bool estable = false;
+  float v = esperarVoltajeEstable(estable);
+  if (!estable) Serial.println(">> OJO: la lectura no se estabilizó en 3 min; se guarda la última. Revisa la sonda.");
+  // Temperatura al final de la espera (la solución pudo cambiar un poco)
+  float t2 = leerTempAhora();
+  if (!isnan(t2)) t = t2;
+  float phReal = phSolucionATemp(phSobre, t);
+  if (!isnan(t)) {
+    if (fabsf(phReal - phSobre) >= 0.005f)
+      Serial.printf(">> Agua a %.1f °C: a esa temperatura la solución de %.2f vale pH %.2f.\n", t, phSobre, phReal);
+    else
+      Serial.printf(">> Agua a %.1f °C.\n", t);
+    if (t < 0.0f || t > 40.0f) Serial.println(">> OJO: temperatura fuera de 0-40 °C; la corrección de la solución es aproximada.");
+  }
+  bool neutra = phSobre >= 6.0f && phSobre <= 8.0f;
+  if (neutra) { calV7 = v; calP7 = phReal; calT7 = t; }
+  else { calVB = v; calPB = phReal; calTB = t; }
   guardarCalibracion();
-  Serial.printf(">> Guardado: pH %.2f = %.3f V (%s)\n", phSolucion, v, neutra ? "punto neutro" : "segundo punto");
+  Serial.printf(">> Guardado: pH %.2f = %.3f V (%s)\n", phReal, v, neutra ? "punto neutro" : "segundo punto");
   if (phCalibrado()) {
     float pendiente = (calVB - calV7) / (calPB - calP7);
-    Serial.printf(">> Calibración completa. Pendiente: %.3f V por unidad de pH (normal: -0.13 a -0.20, depende del módulo)\n", pendiente);
+    float tc = tempCalibracion();
+    Serial.printf(">> Calibración completa. Pendiente: %.3f V por unidad de pH", pendiente);
+    if (!isnan(tc)) Serial.printf(" a %.1f °C", tc);
+    Serial.println(" (depende de la ganancia del módulo; anótala y compárala en la próxima calibración:");
+    Serial.println("    si baja más de un 10 %, el electrodo se está gastando)");
+    if (!isnan(calT7) && !isnan(calTB) && fabsf(calT7 - calTB) > 2.0f)
+      Serial.println(">> OJO: las dos soluciones estaban a más de 2 °C de diferencia; mejor que estén a la misma temperatura.");
   } else if (neutra) {
     Serial.println(">> Falta el segundo punto: enjuaga la sonda y usa cal 4.01 o cal 9.18.");
   } else {
@@ -426,7 +541,7 @@ void procesarComando(String c) {
   else if (c == "cal4") calibrar(4.0f);
   else if (c == "cal10") calibrar(10.0f);
   else if (c == "borrarcal") {
-    calP7 = calV7 = calVB = calPB = NAN;
+    calP7 = calV7 = calVB = calPB = calT7 = calTB = NAN;
     guardarCalibracion();
     Serial.println(">> Calibración borrada.");
   }
@@ -514,8 +629,10 @@ void loop() {
   bool hayPh = false;
 
 #if USAR_TEMP
+  if (sondas.getDeviceCount() == 0) sondas.begin();  // por si se conectó después de arrancar
   sondas.requestTemperatures();
   int nSondas = sondas.getDeviceCount();
+  tempAgua = NAN;
   if (nSondas == 0) {
     salida += "Temp: sin sonda (¿falta R1 4.7 kΩ?)";
   }
@@ -524,7 +641,7 @@ void loop() {
     if (t == DEVICE_DISCONNECTED_C) snprintf(buf, sizeof(buf), "Temp%d: error", i + 1);
     else {
       snprintf(buf, sizeof(buf), "Temp%d: %.2f C [%s]", i + 1, t, estadoTemp(t));
-      if (i == 0) tPant = t;  // la pantalla muestra la sonda 1
+      if (i == 0) { tPant = t; tempAgua = t; }  // la pantalla y el pH usan la sonda 1
     }
     if (i > 0) salida += "  ";
     salida += buf;
@@ -546,11 +663,12 @@ void loop() {
 #if USAR_PH
   if (adsOk) {
     float v = leerVoltajePh();
-    float p = voltajeAPh(v);
+    float p = voltajeAPh(v, tempAgua);
     pPant = p;
     hayPh = true;
-    snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V%s)", p, estadoPh(p), v,
-             phCalibrado() ? "" : ", sin calibrar");
+    if (!phCalibrado()) snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V, sin calibrar)", p, estadoPh(p), v);
+    else if (isnan(tempAgua) || isnan(tempCalibracion())) snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V, sin compensar temp.)", p, estadoPh(p), v);
+    else snprintf(buf, sizeof(buf), "pH: %.2f [%s] (%.3f V)", p, estadoPh(p), v);
     salida += buf;
   } else {
     salida += "pH: sin ADS1115";
