@@ -308,6 +308,43 @@ class UserDailyQuota(Base):
     user = relationship("User")
 
 
+class SensorDevice(Base):
+    """
+    Sensor AquaReef (ESP32) vinculado a un acuario. Se autentica con un token propio
+    que solo se muestra una vez al crearlo; aquí se guarda únicamente su hash SHA-256.
+    """
+    __tablename__ = "sensor_devices"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    tank_id = Column(Integer, ForeignKey("tanks.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    token_prefix = Column(String(16), nullable=False)  # primeros caracteres, para reconocerlo en la app
+    created_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class SensorReading(Base):
+    """
+    Lectura automática enviada por un sensor. Va en su propia tabla y no en `measurements`:
+    llegan cada pocos minutos y no deben mezclarse con las pruebas manuales ni con las
+    predicciones de consumo que se calculan sobre ellas.
+    """
+    __tablename__ = "sensor_readings"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    device_id = Column(Integer, ForeignKey("sensor_devices.id", ondelete="CASCADE"), nullable=False, index=True)
+    tank_id = Column(Integer, ForeignKey("tanks.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    recorded_at = Column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    temperature = Column(Float, nullable=True)
+    ph = Column(Float, nullable=True)
+    ph_calibrated = Column(Boolean, nullable=True)
+    level_cm = Column(Float, nullable=True)
+
+
 class RateLimitRecord(Base):
     """
     Registro persistente de intentos para rate limiting (P1.7).
@@ -979,6 +1016,68 @@ class WaterChangeResponse(BaseModel):
     performed_at: datetime
     notes: Optional[str] = None
     created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==============================================================================
+# ESQUEMAS PYDANTIC v2 - SENSORES AQUAREEF (ESP32)
+# ==============================================================================
+
+class SensorDeviceCreate(BaseModel):
+    tank_id: int = Field(..., ge=1)
+    name: str = Field("Sensor AquaReef", min_length=1, max_length=80)
+
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("El nombre no puede quedar vacío.")
+        return v
+
+
+class SensorDeviceResponse(BaseModel):
+    id: int
+    tank_id: int
+    name: str
+    token_prefix: str
+    created_at: Optional[datetime] = None
+    last_seen_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SensorDeviceCreatedResponse(SensorDeviceResponse):
+    token: str = Field(..., description="Token del dispositivo. Solo se muestra esta vez.")
+
+
+class SensorReadingIn(BaseModel):
+    """Lo que manda el ESP32. Los rangos son amplios a propósito: un sensor fuera de rango
+    se rechaza, pero un acuario raro (agua fría, pH bajo de agua dulce) no."""
+    temperature: Optional[float] = Field(None, ge=-5.0, le=50.0, description="°C")
+    ph: Optional[float] = Field(None, ge=0.0, le=14.0)
+    ph_calibrated: Optional[bool] = None
+    level_cm: Optional[float] = Field(None, ge=0.0, le=1000.0, description="Distancia del sensor al agua, en cm")
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def at_least_one_value(self):
+        if self.temperature is None and self.ph is None and self.level_cm is None:
+            raise ValueError("La lectura debe traer al menos temperatura, pH o nivel.")
+        return self
+
+
+class SensorReadingResponse(BaseModel):
+    recorded_at: datetime
+    temperature: Optional[float] = None
+    ph: Optional[float] = None
+    ph_calibrated: Optional[bool] = None
+    level_cm: Optional[float] = None
+    device_id: int
 
     model_config = ConfigDict(from_attributes=True)
 

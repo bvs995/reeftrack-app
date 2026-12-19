@@ -430,6 +430,35 @@ const UI_EN = {
   // Administración
   'Acuarios registrados': 'Registered aquariums',
   'Mediciones registradas': 'Logged measurements',
+
+  // Sensores AquaReef (ESP32)
+  'nunca': 'never',
+  'hace un momento': 'just now',
+  'hace %s': '%s ago',
+  'Copiado': 'Copied',
+  'Copiar': 'Copy',
+  '¿Dar de baja': 'Remove',
+  'Su token dejará de funcionar. Las lecturas guardadas se conservan.': 'Its token will stop working. Saved readings are kept.',
+  '¿Tienes un sensor AquaReef? Conéctalo para ver temperatura, pH y nivel en tiempo real.': 'Have an AquaReef sensor? Connect it to see temperature, pH and level live.',
+  'Agregar sensor': 'Add sensor',
+  'Sensor en vivo': 'Live sensor',
+  'Conectado': 'Online',
+  'Sin conexión': 'Offline',
+  'Administrar': 'Manage',
+  'Sin calibrar': 'Not calibrated',
+  'Nivel': 'Level',
+  'al agua': 'to water',
+  'Última lectura': 'Last reading',
+  'Esperando la primera lectura del sensor…': 'Waiting for the first sensor reading…',
+  'Token de': 'Token for',
+  'Cópialo ahora: no se volverá a mostrar.': 'Copy it now: it will not be shown again.',
+  'En el monitor serie del ESP32 escribe:': 'In the ESP32 serial monitor type:',
+  '<red>': '<network>',
+  '<contraseña>': '<password>',
+  'Nombre del sensor': 'Sensor name',
+  'Creando…': 'Creating…',
+  'Último contacto': 'Last contact',
+  'Dar de baja': 'Remove',
 };
 
 export default UI_EN;

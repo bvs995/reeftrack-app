@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="66mm" height="58mm" viewBox="-1 -1 66 58" font-family="Helvetica, Arial, sans-serif">
+  <title>AquaReef Sensor v0.1 — PCB 64 × 52 mm (vista superior)</title>
+  <rect x="-1" y="-1" width="66" height="58" fill="#1e1e1e"/>
+
+  <!-- Placa -->
+  <rect x="0" y="0" width="64" height="52" rx="2" fill="#0f5132" stroke="#e8e8e8" stroke-width="0.15"/>
+
+  <!-- ===== Cobre capa inferior (azul) ===== -->
+  <g fill="none" stroke="#3b82f6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <!-- GND -->
+    <polyline stroke-width="0.8" points="13.85,14 13.85,12.2 55.5,12.2 55.5,13.58 58.5,13.58"/>
+    <polyline stroke-width="0.8" points="55.5,13.58 55.5,44.5 19.08,44.5 19.08,47.5"/>
+    <polyline stroke-width="0.8" points="55.5,30.16 58.5,30.16"/>
+    <polyline stroke-width="0.8" points="55.5,41.08 58.5,41.08"/>
+    <polyline stroke-width="0.8" points="32.54,44.5 32.54,47.5"/>
+    <polyline stroke-width="0.8" points="38,4.5 34,4.5 34,12.2"/>
+    <!-- DATA (DS18B20 → GPIO23) -->
+    <polyline stroke-width="0.4" points="52,25.08 44,25.08 44,35 21.47,35 21.47,31.78"/>
+    <!-- 3V3 hacia el conector I2C -->
+    <polyline stroke-width="0.5" points="16.39,14 16.39,15.8 8.5,15.8 8.5,50.3 30,50.3 30,47.5"/>
+  </g>
+
+  <!-- ===== Cobre capa superior (rojo) ===== -->
+  <g fill="none" stroke="#ef4444" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <!-- 5V: J1 → D1 → C1 → pin 5V -->
+    <polyline stroke-width="1.0" points="58.5,8.5 53.5,8.5 52,7"/>
+    <polyline stroke-width="1.0" points="41.84,7 11.31,7 11.31,14"/>
+    <!-- 3V3 -->
+    <polyline stroke-width="0.6" points="16.39,14 16.39,10 49,10 49,20 58.5,20"/>
+    <polyline stroke-width="0.6" points="49,14.92 52,14.92"/>
+    <!-- DATA hacia la bornera -->
+    <polyline stroke-width="0.4" points="52,25.08 58.5,25.08"/>
+    <!-- FUGA: GPIO2 → R3 → J4 -->
+    <polyline stroke-width="0.4" points="24.01,14 24.01,16.5 6,16.5 6,36"/>
+    <polyline stroke-width="0.4" points="6,46.16 6,47.5 14,47.5"/>
+    <!-- NIVEL: J3 → R2 → GPIO18 -->
+    <polyline stroke-width="0.4" points="58.5,36 53.5,36 52.5,37"/>
+    <polyline stroke-width="0.4" points="42.34,37 42.34,33.5 29.09,33.5 29.09,31.78"/>
+    <!-- I2C -->
+    <polyline stroke-width="0.4" points="26.55,31.78 26.55,39 37.62,39 37.62,47.5"/>
+    <polyline stroke-width="0.4" points="24.01,31.78 24.01,41 35.08,41 35.08,47.5"/>
+  </g>
+
+  <!-- ===== Serigrafía (contornos) ===== -->
+  <g fill="none" stroke="#f5f5f5" stroke-width="0.15">
+    <!-- Módulo ESP32-C6-LCD-1.47 (USB hacia la izquierda) -->
+    <rect x="0.4" y="11.6" width="38" height="22.4" rx="1" stroke-dasharray="0.8 0.5"/>
+    <!-- Borneras 5.08 mm -->
+    <rect x="55.6" y="6.0" width="7.4" height="10.1" rx="0.4"/>
+    <rect x="55.6" y="17.5" width="7.4" height="15.2" rx="0.4"/>
+    <rect x="55.6" y="33.5" width="7.4" height="10.1" rx="0.4"/>
+    <rect x="11.5" y="45.0" width="10.1" height="6.4" rx="0.4"/>
+    <!-- Conector I2C 1x4 -->
+    <rect x="28.7" y="46.2" width="10.2" height="2.6" rx="0.3"/>
+    <!-- D1 (franja = cátodo, lado izquierdo) -->
+    <rect x="43.6" y="5.9" width="6.6" height="2.2" rx="0.4"/>
+    <line x1="44.4" y1="5.9" x2="44.4" y2="8.1" stroke-width="0.5"/>
+    <!-- C1 electrolítico -->
+    <circle cx="38" cy="5.75" r="3.2"/>
+    <!-- Resistencias -->
+    <rect x="50.9" y="17.0" width="2.2" height="6.0" rx="0.4"/>
+    <rect x="44.4" y="35.9" width="6.0" height="2.2" rx="0.4"/>
+    <rect x="4.9" y="38.1" width="2.2" height="6.0" rx="0.4"/>
+    <!-- Orificios de montaje M3 -->
+    <circle cx="3.5" cy="3.5" r="2.7"/><circle cx="51" cy="3.5" r="2.7"/>
+    <circle cx="3.5" cy="48.5" r="2.7"/><circle cx="51" cy="48.5" r="2.7"/>
+  </g>
+
+  <!-- ===== Pads ===== -->
+  <g fill="#d4a017">
+    <!-- U1 fila superior: 5V GND 3V3 0 1 2 3 4 5 -->
+    <rect x="10.46" y="13.15" width="1.7" height="1.7"/>
+    <circle cx="13.85" cy="14" r="0.85"/><circle cx="16.39" cy="14" r="0.85"/><circle cx="18.93" cy="14" r="0.85"/>
+    <circle cx="21.47" cy="14" r="0.85"/><circle cx="24.01" cy="14" r="0.85"/><circle cx="26.55" cy="14" r="0.85"/>
+    <circle cx="29.09" cy="14" r="0.85"/><circle cx="31.63" cy="14" r="0.85"/>
+    <!-- U1 fila inferior: TXD RXD 13 12 23 20 19 18 9 -->
+    <circle cx="11.31" cy="31.78" r="0.85"/><circle cx="13.85" cy="31.78" r="0.85"/><circle cx="16.39" cy="31.78" r="0.85"/>
+    <circle cx="18.93" cy="31.78" r="0.85"/><circle cx="21.47" cy="31.78" r="0.85"/><circle cx="24.01" cy="31.78" r="0.85"/>
+    <circle cx="26.55" cy="31.78" r="0.85"/><circle cx="29.09" cy="31.78" r="0.85"/><circle cx="31.63" cy="31.78" r="0.85"/>
+    <!-- Borneras -->
+    <rect x="57.2" y="7.2" width="2.6" height="2.6"/><circle cx="58.5" cy="13.58" r="1.3"/>
+    <rect x="57.2" y="18.7" width="2.6" height="2.6"/><circle cx="58.5" cy="25.08" r="1.3"/><circle cx="58.5" cy="30.16" r="1.3"/>
+    <rect x="57.2" y="34.7" width="2.6" height="2.6"/><circle cx="58.5" cy="41.08" r="1.3"/>
+    <rect x="12.7" y="46.2" width="2.6" height="2.6"/><circle cx="19.08" cy="47.5" r="1.3"/>
+    <!-- J5 I2C -->
+    <rect x="29.15" y="46.65" width="1.7" height="1.7"/>
+    <circle cx="32.54" cy="47.5" r="0.85"/><circle cx="35.08" cy="47.5" r="0.85"/><circle cx="37.62" cy="47.5" r="0.85"/>
+    <!-- D1, C1, R1, R2, R3 -->
+    <circle cx="52" cy="7" r="0.9"/><rect x="40.94" y="6.1" width="1.8" height="1.8"/>
+    <rect x="37.1" y="6.1" width="1.8" height="1.8"/><circle cx="38" cy="4.5" r="0.9"/>
+    <circle cx="52" cy="14.92" r="0.9"/><circle cx="52" cy="25.08" r="0.9"/>
+    <circle cx="42.34" cy="37" r="0.9"/><circle cx="52.5" cy="37" r="0.9"/>
+    <circle cx="6" cy="36" r="0.9"/><circle cx="6" cy="46.16" r="0.9"/>
+  </g>
+  <!-- Taladros -->
+  <g fill="#111">
+    <circle cx="11.31" cy="14" r="0.5"/><circle cx="13.85" cy="14" r="0.5"/><circle cx="16.39" cy="14" r="0.5"/><circle cx="18.93" cy="14" r="0.5"/>
+    <circle cx="21.47" cy="14" r="0.5"/><circle cx="24.01" cy="14" r="0.5"/><circle cx="26.55" cy="14" r="0.5"/><circle cx="29.09" cy="14" r="0.5"/><circle cx="31.63" cy="14" r="0.5"/>
+    <circle cx="11.31" cy="31.78" r="0.5"/><circle cx="13.85" cy="31.78" r="0.5"/><circle cx="16.39" cy="31.78" r="0.5"/><circle cx="18.93" cy="31.78" r="0.5"/>
+    <circle cx="21.47" cy="31.78" r="0.5"/><circle cx="24.01" cy="31.78" r="0.5"/><circle cx="26.55" cy="31.78" r="0.5"/><circle cx="29.09" cy="31.78" r="0.5"/><circle cx="31.63" cy="31.78" r="0.5"/>
+    <circle cx="58.5" cy="8.5" r="0.65"/><circle cx="58.5" cy="13.58" r="0.65"/>
+    <circle cx="58.5" cy="20" r="0.65"/><circle cx="58.5" cy="25.08" r="0.65"/><circle cx="58.5" cy="30.16" r="0.65"/>
+    <circle cx="58.5" cy="36" r="0.65"/><circle cx="58.5" cy="41.08" r="0.65"/>
+    <circle cx="14" cy="47.5" r="0.65"/><circle cx="19.08" cy="47.5" r="0.65"/>
+    <circle cx="30" cy="47.5" r="0.5"/><circle cx="32.54" cy="47.5" r="0.5"/><circle cx="35.08" cy="47.5" r="0.5"/><circle cx="37.62" cy="47.5" r="0.5"/>
+    <circle cx="52" cy="7" r="0.5"/><circle cx="41.84" cy="7" r="0.5"/><circle cx="38" cy="7" r="0.45"/><circle cx="38" cy="4.5" r="0.45"/>
+    <circle cx="52" cy="14.92" r="0.4"/><circle cx="52" cy="25.08" r="0.4"/><circle cx="42.34" cy="37" r="0.4"/><circle cx="52.5" cy="37" r="0.4"/>
+    <circle cx="6" cy="36" r="0.4"/><circle cx="6" cy="46.16" r="0.4"/>
+    <circle cx="3.5" cy="3.5" r="1.6"/><circle cx="51" cy="3.5" r="1.6"/><circle cx="3.5" cy="48.5" r="1.6"/><circle cx="51" cy="48.5" r="1.6"/>
+  </g>
+
+  <!-- ===== Serigrafía (textos) ===== -->
+  <g fill="#f5f5f5">
+    <text x="20" y="4.2" font-size="2.2" font-weight="bold" text-anchor="middle">AquaReef Sensor v0.1</text>
+    <text x="28" y="9.0" font-size="1.1" text-anchor="middle">aquareef.app</text>
+
+    <!-- Módulo -->
+    <text x="19.4" y="22.4" font-size="1.4" text-anchor="middle">ESP32-C6-LCD-1.47</text>
+    <text x="19.4" y="24.4" font-size="1.1" text-anchor="middle">pantalla hacia arriba</text>
+    <text x="1.2" y="23.2" font-size="1.1">USB</text>
+    <!-- Etiquetas de pines fila superior -->
+    <g font-size="0.75" text-anchor="middle">
+      <text x="11.31" y="16.3">5V</text><text x="13.85" y="16.3">GND</text><text x="16.39" y="17.6">3V3</text>
+      <text x="18.93" y="16.3">0</text><text x="21.47" y="16.3">1</text><text x="24.01" y="18.0">2</text>
+      <text x="26.55" y="16.3">3</text><text x="29.09" y="16.3">4</text><text x="31.63" y="16.3">5</text>
+      <!-- Fila inferior -->
+      <text x="11.31" y="30.2">TXD</text><text x="13.85" y="30.2">RXD</text><text x="16.39" y="30.2">13</text>
+      <text x="18.93" y="30.2">12</text><text x="21.47" y="30.2">23</text><text x="24.01" y="30.2">20</text>
+      <text x="26.55" y="30.2">19</text><text x="29.09" y="30.2">18</text><text x="31.63" y="30.2">9</text>
+    </g>
+
+    <!-- Borneras -->
+    <text x="54.8" y="11.6" font-size="1.1" text-anchor="end">5V IN</text>
+    <text x="61.6" y="9.0" font-size="1.3">+</text><text x="61.6" y="14.1" font-size="1.3">−</text>
+    <text x="54.8" y="18.6" font-size="1.0" text-anchor="end">TEMP</text>
+    <text x="54.8" y="32.0" font-size="0.85" text-anchor="end">DS18B20</text>
+    <g font-size="0.75"><text x="60.4" y="20.3">3V3</text><text x="60.4" y="25.4">DAT</text><text x="60.4" y="30.5">GND</text></g>
+    <text x="54.8" y="43.6" font-size="1.0" text-anchor="end">NIVEL</text>
+    <g font-size="0.75"><text x="60.4" y="36.3">SIG</text><text x="60.4" y="41.4">GND</text></g>
+    <text x="16.5" y="44.6" font-size="1.0" text-anchor="middle">FUGA</text>
+    <g font-size="0.75" text-anchor="middle"><text x="14" y="50.6">SIG</text><text x="19.08" y="50.6">GND</text></g>
+    <!-- I2C -->
+    <text x="33.8" y="45.6" font-size="1.0" text-anchor="middle">I2C</text>
+    <g font-size="0.65" text-anchor="middle"><text x="30" y="49.9">3V3</text><text x="32.54" y="49.9">GND</text><text x="35.08" y="49.9">SCL</text><text x="37.62" y="49.9">SDA</text></g>
+
+    <!-- Componentes -->
+    <text x="46.9" y="5.4" font-size="0.9" text-anchor="middle">D1 1N5819</text>
+    <text x="38" y="1.9" font-size="0.85" text-anchor="middle">C1 100µF</text>
+    <text x="39.6" y="8.9" font-size="1.0">+</text>
+    <text x="49.6" y="20.0" font-size="0.85" text-anchor="end">R1</text>
+    <text x="49.6" y="21.2" font-size="0.75" text-anchor="end">4.7k</text>
+    <text x="47.4" y="39.5" font-size="0.85" text-anchor="middle">R2 1k</text>
+    <text x="7.6" y="41.0" font-size="0.85">R3</text>
+    <text x="7.6" y="42.2" font-size="0.75">1k</text>
+    <text x="42" y="51.0" font-size="0.7">v0.1 · 2026</text>
+  </g>
+
+  <!-- Leyenda (fuera de la placa) -->
+  <g font-size="1.2" fill="#ddd">
+    <rect x="0" y="53.4" width="2" height="0.9" fill="#ef4444"/><text x="2.6" y="54.3">Cobre superior</text>
+    <rect x="15" y="53.4" width="2" height="0.9" fill="#3b82f6"/><text x="17.6" y="54.3">Cobre inferior</text>
+    <rect x="30" y="53.4" width="2" height="0.9" fill="#f5f5f5"/><text x="32.6" y="54.3">Serigrafía</text>
+    <text x="44" y="54.3">Escala 1:1 · 64 × 52 mm</text>
+    <text x="0" y="56.4" font-size="1.0" fill="#aaa">Borrador v0.1: revisar con el DRC de KiCad antes de fabricar. Pad cuadrado = pin 1 / positivo.</text>
+  </g>
+</svg>

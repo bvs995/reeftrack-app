@@ -9,6 +9,7 @@ from backend.routers.maintenance import router as maintenance_router
 from backend.routers.push import router as push_router
 from backend.routers.admin import router as admin_router
 from backend.routers.legal import router as legal_router
+from backend.routers.devices import router as devices_router
 
 __all__ = [
     "auth_router",
@@ -19,4 +20,5 @@ __all__ = [
     "push_router",
     "admin_router",
     "legal_router",
+    "devices_router",
 ]

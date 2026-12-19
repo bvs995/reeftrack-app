@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaReef — prototipo 3D (ESP32 DevKit)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e4da; font-family: Helvetica, Arial, sans-serif; }
+  #escena { position: fixed; inset: 0; }
+  .etq { background: rgba(20, 24, 28, .82); color: #fff; padding: 3px 7px; border-radius: 5px;
+         font-size: 12px; white-space: nowrap; pointer-events: none; }
+  .etq.r { background: rgba(120, 85, 30, .88); font-size: 11px; }
+  .etq.aviso { background: rgba(198, 40, 40, .9); }
+  #panel { position: fixed; top: 12px; left: 12px; background: rgba(255,255,255,.92); border-radius: 10px;
+           padding: 12px 14px; font-size: 13px; color: #222; max-width: 290px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  #panel h1 { font-size: 15px; margin: 0 0 6px; }
+  #panel p { margin: 4px 0; color: #555; }
+  .ley { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; margin-top: 8px; }
+  .ley span { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .ley i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+  #botones { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  button { border: 1px solid #bbb; background: #fff; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+  button:hover { background: #f2f2f2; }
+  #error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+           color: #333; font-size: 15px; padding: 40px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="escena"></div>
+<div id="panel">
+  <h1>AquaReef — prototipo de mesa</h1>
+  <p>ESP32 DevKit en su placa de expansión + protoboard. Arrastra para girar, rueda para acercar.</p>
+  <p>Modelo ilustrativo: tamaños y posiciones aproximados. Las conexiones son las de <b>conexiones.svg</b>.</p>
+  <div class="ley">
+    <span><i style="background:#d32f2f"></i>5 V</span>
+    <span><i style="background:#ef6c00"></i>3.3 V</span>
+    <span><i style="background:#222"></i>GND</span>
+    <span><i style="background:#1e88e5"></i>temperatura</span>
+    <span><i style="background:#8e24aa"></i>nivel: Trig</span>
+    <span><i style="background:#00897b"></i>nivel: Echo</span>
+    <span><i style="background:#2e7d32"></i>I2C SDA</span>
+    <span><i style="background:#8d6e63"></i>I2C SCL</span>
+    <span><i style="background:#c2185b"></i>pH</span>
+    <span><i style="background:#3949ab"></i>relevador</span>
+  </div>
+  <div id="botones">
+    <button id="bGirar">Girar solo</button>
+    <button id="bEtq">Ocultar etiquetas</button>
+    <button id="bArriba">Vista de arriba</button>
+    <button id="bReset">Vista inicial</button>
+  </div>
+</div>
+<div id="error">No se pudo cargar la biblioteca 3D (three.js) desde internet.<br>Abre este archivo con conexión a internet.</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+// 1 unidad = 1 cm. Y hacia arriba; la mesa está en y = 0.
+const cont = document.getElementById("escena");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e4da);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+const VISTA_INICIAL = [new THREE.Vector3(-8, 42, 48), new THREE.Vector3(2, 2, 0)];
+camera.position.copy(VISTA_INICIAL[0]);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+cont.appendChild(renderer.domElement);
+
+const labels = new CSS2DRenderer();
+labels.setSize(innerWidth, innerHeight);
+labels.domElement.style.position = "fixed";
+labels.domElement.style.inset = "0";
+labels.domElement.style.pointerEvents = "none";
+cont.appendChild(labels.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(VISTA_INICIAL[1]);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 8;
+controls.maxDistance = 140;
+
+// ---------- Luces ----------
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a990, 1.1));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6);
+sol.position.set(-20, 45, 25);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -45, right: 45, top: 35, bottom: -35, near: 1, far: 120 });
+scene.add(sol);
+
+// ---------- Utilidades ----------
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o });
+const METAL = mat(0xc9ccd1, { metalness: 0.85, roughness: 0.3 });
+const ORO = mat(0xd4af37, { metalness: 0.9, roughness: 0.3 });
+const NEGRO = mat(0x1d1f22);
+
+function caja(w, h, d, material, x, y, z, redondeo = 0) {
+  const g = redondeo ? new RoundedBoxGeometry(w, h, d, 3, redondeo) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+function cilindro(rt, rb, h, material, x, y, z, seg = 32) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+const todasEtq = [];
+function etiqueta(texto, x, y, z, clase = "") {
+  const div = document.createElement("div");
+  div.className = "etq " + clase;
+  div.textContent = texto;
+  const o = new CSS2DObject(div);
+  o.position.set(x, y, z);
+  scene.add(o);
+  todasEtq.push(o);
+  return o;
+}
+// Textura con texto (serigrafía de las placas)
+function texturaTexto(lineas, fondo, colorTexto = "#fff", w = 512, h = 256) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.fillStyle = fondo; g.fillRect(0, 0, w, h);
+  g.fillStyle = colorTexto;
+  g.textAlign = "center";
+  lineas.forEach(([t, size, y]) => { g.font = `bold ${size}px Helvetica`; g.fillText(t, w / 2, y); });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// Placa de circuito con la cara superior rotulada
+function placa(w, d, colorHex, lineas, x, y, z, grosor = 0.16) {
+  const colorCss = "#" + colorHex.toString(16).padStart(6, "0");
+  const top = new THREE.MeshStandardMaterial({ map: texturaTexto(lineas, colorCss), roughness: 0.55 });
+  const lado = mat(colorHex);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, grosor, d), [lado, lado, top, lado, lado, lado]);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+// Cable dupont: tubo curvo con conectores negros en las puntas
+function cable(a, b, color, alto = 2.5, radio = 0.07) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const mid = A.clone().lerp(B, 0.5);
+  mid.y = Math.max(A.y, B.y) + alto + A.distanceTo(B) * 0.12;
+  const pts = [A, A.clone().add(new THREE.Vector3(0, 0.9, 0)), mid, B.clone().add(new THREE.Vector3(0, 0.9, 0)), B];
+  const curva = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curva, 64, radio, 8), mat(color, { roughness: 0.45 }));
+  m.castShadow = true;
+  scene.add(m);
+  for (const p of [A, B]) caja(0.25, 0.7, 0.25, NEGRO, p.x, p.y + 0.35, p.z);
+  return m;
+}
+// Resistencia de inserción, de p1 a p2 (sobre la protoboard)
+function resistencia(p1, p2, nombre) {
+  const A = new THREE.Vector3(...p1), B = new THREE.Vector3(...p2);
+  const mid = A.clone().lerp(B, 0.5); mid.y += 0.45;
+  const pata = (P) => {
+    const tubo = new THREE.TubeGeometry(new THREE.LineCurve3(P, new THREE.Vector3(P.x, mid.y, P.z).lerp(mid, 0.35)), 4, 0.025, 6);
+    scene.add(new THREE.Mesh(tubo, METAL));
+  };
+  pata(A); pata(B);
+  const largo = Math.min(0.75, A.distanceTo(B) * 0.6);
+  const cuerpo = cilindro(0.13, 0.13, largo, mat(0xe8d3a0), mid.x, mid.y, mid.z, 16);
+  cuerpo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).setY(0).normalize());
+  etiqueta(nombre, mid.x, mid.y + 0.7, mid.z, "r");
+}
+// Recipiente transparente con agua
+function recipiente(x, z, radio, alto, nivel) {
+  const vidrio = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.9, roughness: 0.05, thickness: 0.2,
+                                                  transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+  const v = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio * 0.92, alto, 48, 1, true), vidrio);
+  v.position.set(x, alto / 2, z); scene.add(v);
+  cilindro(radio * 0.92, radio * 0.92, 0.15, vidrio, x, 0.08, z, 48);
+  const agua = new THREE.Mesh(new THREE.CylinderGeometry(radio * 0.97, radio * 0.92, nivel, 48),
+    new THREE.MeshPhysicalMaterial({ color: 0x4fb3d9, transparent: true, opacity: 0.55, roughness: 0.1 }));
+  agua.position.set(x, nivel / 2 + 0.1, z); scene.add(agua);
+}
+
+// ---------- Mesa ----------
+const mesa = new THREE.Mesh(new THREE.BoxGeometry(110, 1, 70), mat(0xcdb38f, { roughness: 0.8 }));
+mesa.position.y = -0.5; mesa.receiveShadow = true; scene.add(mesa);
+
+// ---------- Placa de expansión + ESP32 DevKit ----------
+// La ESP32 va a lo largo de X: antena hacia +X, USB-C hacia −X.
+placa(10.5, 7.2, 0x5b2a6e, [["ESP32 38PIN Expansion Board", 26, 240]], 0, 0.6, 0);
+for (const [x, z] of [[-4.8, -3.2], [4.8, -3.2], [-4.8, 3.2], [4.8, 3.2]]) cilindro(0.3, 0.3, 0.6, METAL, x, 0.3, z, 12);
+caja(1.4, 1.1, 0.9, NEGRO, -4.6, 1.2, 2.6);                         // jack DC
+caja(1.0, 0.5, 0.8, METAL, -4.8, 0.9, -0.6);                         // micro USB de la placa
+// Filas de pines macho de la placa de expansión (amarillo = GPIO, rojo = V)
+for (const s of [1, -1]) {
+  caja(5.0, 0.3, 0.26, mat(0xf4c20d), 0, 0.83, s * 2.2);
+  caja(5.0, 0.3, 0.26, mat(0xd8312a), 0, 0.83, s * 2.6);
+  caja(5.0, 0.85, 0.26, NEGRO, 0, 1.1, s * 1.27);                   // zócalos hembra
+}
+// DevKit
+placa(5.5, 2.8, 0x15171a, [["ESP32 DevKit", 40, 140]], 0, 1.62, 0);
+caja(1.8, 0.3, 1.6, METAL, 1.4, 1.85, 0);                            // blindaje del módulo WROOM-32
+caja(0.65, 0.05, 1.6, mat(0x1b1b1b), 2.45, 1.73, 0);                // antena
+caja(0.75, 0.35, 0.9, METAL, -2.65, 1.85, 0, 0.12);                  // USB-C
+caja(0.4, 0.2, 0.3, NEGRO, -1.9, 1.8, 0.95);                          // botón BOOT
+caja(0.4, 0.2, 0.3, NEGRO, -1.9, 1.8, -0.95);                         // botón EN
+etiqueta("ESP32 DevKit + placa de expansión", 0, 4.2, 0);
+
+// Pines del DevKit de 38 pines (índice 0 = lado de la antena)
+//   lado +Z: GND,23,22,TX,RX,21,GND,19,18,5,17,16,4,0,2,15,SD1,SD0,CLK
+//   lado −Z: 3V3,EN,36,39,34,35,32,33,25,26,27,14,12,GND,13,SD2,SD3,CMD,5V
+const pinX = (i) => 2.3 - i * 0.254;
+const ESP = {
+  GND:    [pinX(0), 0.98, 2.2],
+  GPIO22: [pinX(2), 0.98, 2.2],
+  GPIO21: [pinX(5), 0.98, 2.2],
+  GPIO18: [pinX(8), 0.98, 2.2],
+  GPIO5:  [pinX(9), 0.98, 2.2],
+  GPIO4:  [pinX(12), 0.98, 2.2],
+  V33:    [pinX(0), 0.98, -2.2],
+  GPIO26: [pinX(9), 0.98, -2.2],
+  V5:     [pinX(18), 0.98, -2.2],
+};
+
+// ---------- Protoboard (media) ----------
+const PB = { x: 14, z: 0, w: 8.3, d: 5.5, top: 0.85 };
+(function protoboard() {
+  const c = document.createElement("canvas");
+  c.width = 830; c.height = 550;
+  const g = c.getContext("2d");
+  g.fillStyle = "#f4f2ec"; g.fillRect(0, 0, 830, 550);
+  g.fillStyle = "#dcd8cf"; g.fillRect(0, 262, 830, 26);                // canal central
+  const hoyo = (x, y) => { g.fillStyle = "#555"; g.fillRect(x - 4, y - 4, 8, 8); };
+  for (let i = 0; i < 30; i++) {
+    const x = 30 + i * 26;
+    for (let j = 0; j < 5; j++) { hoyo(x, 140 + j * 25.4); hoyo(x, 310 + j * 25.4); }
+    if (i % 6 !== 5) { hoyo(x, 30); hoyo(x, 60); hoyo(x, 490); hoyo(x, 520); }
+  }
+  g.strokeStyle = "#d32f2f"; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(10, 15); g.lineTo(820, 15); g.moveTo(10, 535); g.lineTo(820, 535); g.stroke();
+  g.strokeStyle = "#1e63c8";
+  g.beginPath(); g.moveTo(10, 75); g.lineTo(820, 75); g.moveTo(10, 475); g.lineTo(820, 475); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const lado = mat(0xf4f2ec);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(PB.w, PB.top, PB.d),
+    [lado, lado, new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }), lado, lado, lado]);
+  // La textura se ve con su borde superior hacia −Z; la giramos para que el riel rojo superior quede en +Z
+  t.center.set(0.5, 0.5); t.rotation = Math.PI;
+  m.position.set(PB.x, PB.top / 2, PB.z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+})();
+etiqueta("Protoboard", PB.x, 2.3, PB.z - 3.4);
+const y0 = PB.top + 0.02;
+// Rieles: lado +Z → + = 3V3, − = GND ; lado −Z → + = 5V, − = GND
+const RAIL = { v33: 2.47, gndA: 1.97, v5: -2.47, gndB: -1.97 };
+etiqueta("riel 3V3", PB.x + 4.6, 1.4, RAIL.v33);
+etiqueta("riel 5V", PB.x + 4.6, 1.4, RAIL.v5);
+
+// ---------- Alimentación a los rieles ----------
+cable(ESP.V33, [10.6, y0, RAIL.v33], 0xef6c00, 2.0);
+cable(ESP.V5, [10.6, y0, RAIL.v5], 0xd32f2f, 2.0);
+cable(ESP.GND, [11.0, y0, RAIL.gndA], 0x222222, 1.6);
+cable([17.6, y0, RAIL.gndA], [17.6, y0, RAIL.gndB], 0x222222, 1.0);  // une los dos GND
+
+// ---------- DS18B20 en un vaso de agua ----------
+recipiente(2, 13, 3.2, 9, 7);
+etiqueta("Vaso con agua", 2, 10.5, 13);
+const sonda = cilindro(0.3, 0.3, 5, METAL, 2.5, 4.2, 13, 20);
+sonda.rotation.z = 0.12;
+etiqueta("DS18B20 (sonda)", 4.8, 7.5, 13);
+{
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(2.2, 6.6, 13), new THREE.Vector3(1.8, 10.5, 12.5),
+    new THREE.Vector3(6, 8, 7), new THREE.Vector3(9.6, 1.2, 4.2)]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curva, 60, 0.17, 10), NEGRO); m.castShadow = true; scene.add(m);
+}
+cable([9.6, 1.0, 4.2], [9.4, y0, RAIL.v33], 0xd32f2f, 0.6, 0.06);       // rojo → 3V3
+cable([9.6, 1.0, 4.2], [9.6, y0, 0.6], 0xf2c418, 1.0, 0.06);            // amarillo → datos
+cable([9.6, 1.0, 4.2], [10.0, y0, RAIL.gndA], 0x222222, 0.8, 0.06);    // negro → GND
+cable(ESP.GPIO4, [9.6, y0, 1.1], 0x1e88e5, 2.2);
+resistencia([10.1, y0, 0.35], [10.1, y0, RAIL.v33], "R1 4.7k");
+cable([9.6, y0, 0.35], [10.1, y0, 0.35], 0x1e88e5, 0.3, 0.04);          // puente corto en la misma fila
+
+// ---------- JSN-SR04T sobre una cubeta ----------
+recipiente(-20, 4, 6, 9, 4);
+etiqueta("Cubeta (simula el sump)", -20, 10.5, 9);
+// soporte
+caja(0.6, 20, 0.6, mat(0x8a8f96, { metalness: 0.5 }), -27, 10, 4);
+caja(8, 0.6, 0.6, mat(0x8a8f96, { metalness: 0.5 }), -23.3, 19.7, 4);
+const trans = cilindro(1.1, 1.1, 1.6, NEGRO, -20, 18.6, 4);
+etiqueta("Sensor ultrasónico (≥ 25 cm del agua en el armado real)", -20, 22.5, 4);
+placa(4.1, 2.8, 0x1f4ea8, [["JSN-SR04T", 46, 120], ["5V Trig Echo GND", 30, 200]], -10, 0.25, 7);
+caja(0.9, 0.7, 0.9, METAL, -11.3, 0.7, 6.6);                       // cristal/bobina
+etiqueta("JSN-SR04T (placa)", -10, 2.2, 8.6);
+{
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-20, 19.4, 4), new THREE.Vector3(-20, 21, 4), new THREE.Vector3(-24, 21, 5),
+    new THREE.Vector3(-26.5, 12, 6), new THREE.Vector3(-18, 1.5, 9), new THREE.Vector3(-12, 0.6, 7.5)]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curva, 80, 0.15, 10), NEGRO); m.castShadow = true; scene.add(m);
+}
+const J = (i) => [-11.2 + i * 0.8, 0.4, 5.75];
+cable(J(0), [10.9, y0, RAIL.v5], 0xd32f2f, 4.5);
+cable(J(1), ESP.GPIO5, 0x8e24aa, 2.6);
+cable(J(2), [11.6, y0, 1.1], 0x00897b, 3.4);
+cable(J(3), [11.2, y0, RAIL.gndA], 0x222222, 3.0);
+resistencia([11.6, y0, 0.6], [12.6, y0, 0.6], "R2 1k");
+cable(ESP.GPIO18, [12.6, y0, 1.1], 0x00897b, 2.4);
+resistencia([12.9, y0, 1.35], [12.9, y0, RAIL.gndA], "R3 2k");
+cable([12.6, y0, 1.35], [12.9, y0, 1.35], 0x00897b, 0.3, 0.04);
+
+// ---------- ADS1115 ----------
+placa(2.8, 1.8, 0x1b5fbf, [["ADS1115", 56, 110], ["VDD GND SCL SDA ADDR A0", 26, 190]], 15, 0.25, 9);
+etiqueta("ADS1115", 15, 2.0, 10.4);
+const A = (i) => [13.9 + i * 0.44, 0.4, 8.2];
+cable(A(0), [14.2, y0, RAIL.v33], 0xef6c00, 1.4);
+cable(A(1), [14.6, y0, RAIL.gndA], 0x222222, 1.2);
+cable(A(2), ESP.GPIO22, 0x8d6e63, 3.2);
+cable(A(3), ESP.GPIO21, 0x2e7d32, 3.6);
+cable(A(4), [15.0, y0, RAIL.gndA], 0x222222, 1.0);
+cable(A(5), [16.4, y0, -0.6], 0xc2185b, 2.6);
+
+// ---------- Módulo de pH + electrodo ----------
+placa(4.4, 3.0, 0x1f8a4c, [["Modulo de pH", 50, 110], ["To Do Po G G V+", 32, 200]], 15, 0.25, -9);
+cilindro(0.5, 0.5, 1.6, METAL, 17.6, 0.75, -9, 20).rotation.z = Math.PI / 2;   // conector BNC
+cilindro(0.18, 0.18, 0.4, mat(0x2a63c9), 14.0, 0.55, -8.2, 12);                 // potenciómetros
+cilindro(0.18, 0.18, 0.4, mat(0x2a63c9), 15.0, 0.55, -8.2, 12);
+etiqueta("Módulo de pH", 15, 2.0, -11.2);
+const P = (i) => [13.2 + i * 0.5, 0.4, -10.2];
+cable(P(2), [15.6, y0, -1.1], 0xc2185b, 2.0);                    // Po
+cable(P(3), [15.2, y0, RAIL.gndB], 0x222222, 1.0);               // G
+cable(P(5), [16.2, y0, RAIL.v5], 0xd32f2f, 1.2);                 // V+
+resistencia([15.6, y0, -0.6], [16.4, y0, -0.6], "R4 10k");
+resistencia([16.6, y0, -0.35], [16.6, y0, RAIL.gndB], "R5 20k");
+cable([16.4, y0, -0.35], [16.6, y0, -0.35], 0xc2185b, 0.3, 0.04);
+// vaso de prueba y electrodo
+recipiente(27, -9, 2.8, 8, 5.5);
+etiqueta("Vaso de prueba (o solución de calibración)", 27, 9.8, -9);
+const elec = cilindro(0.6, 0.6, 9, mat(0x2a63c9, { roughness: 0.35 }), 27, 7.2, -9, 24);
+cilindro(0.55, 0.45, 1.5, mat(0xeef3ff, { transparent: true, opacity: 0.8 }), 27, 2.0, -9, 24);
+etiqueta("Electrodo de pH", 29.5, 12, -9);
+{
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(27, 11.7, -9), new THREE.Vector3(27, 13.5, -9), new THREE.Vector3(23, 11, -9.5),
+    new THREE.Vector3(20, 1.0, -9.5), new THREE.Vector3(18.4, 0.75, -9)]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curva, 60, 0.15, 10), NEGRO); m.castShadow = true; scene.add(m);
+}
+
+// ---------- Relevador ----------
+placa(5.0, 2.6, 0x1f4ea8, [["Relevador 1 canal 5V", 40, 120], ["VCC GND IN", 34, 200]], 2, 0.25, -10);
+caja(1.9, 1.5, 1.5, mat(0x2b6fd6, { roughness: 0.35 }), 2.6, 1.1, -10);
+caja(1.4, 0.9, 1.0, mat(0x2a7ad1), 4.2, 0.8, -10);                   // bornera de tornillo
+etiqueta("Relevador (sin 127 V en la prueba)", 2, 2.9, -12, "aviso");
+const R = (i) => [0.0 + i * 0.5, 0.4, -9.0];
+cable(R(0), [11.4, y0, RAIL.v5], 0xd32f2f, 2.2);
+cable(R(1), [11.8, y0, RAIL.gndB], 0x222222, 1.8);
+cable(R(2), ESP.GPIO26, 0x3949ab, 2.0);
+
+// ---------- Cable USB a la computadora ----------
+{
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-3.1, 1.85, 0), new THREE.Vector3(-5, 1.6, 0), new THREE.Vector3(-9, 0.25, -2),
+    new THREE.Vector3(-16, 0.25, -7), new THREE.Vector3(-30, 0.25, -10)]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curva, 60, 0.2, 10), mat(0xf0f0f0)); m.castShadow = true; scene.add(m);
+  etiqueta("USB-C a la computadora", -22, 1.6, -9);
+}
+
+// ---------- Interacción ----------
+let girar = false;
+document.getElementById("bGirar").onclick = (e) => {
+  girar = !girar; controls.autoRotate = girar; controls.autoRotateSpeed = 1.2;
+  e.target.textContent = girar ? "Detener giro" : "Girar solo";
+};
+let verEtq = true;
+document.getElementById("bEtq").onclick = (e) => {
+  verEtq = !verEtq; todasEtq.forEach((o) => (o.visible = verEtq));
+  e.target.textContent = verEtq ? "Ocultar etiquetas" : "Mostrar etiquetas";
+};
+document.getElementById("bArriba").onclick = () => { camera.position.set(4, 60, 0.1); controls.target.set(4, 0, 0); };
+document.getElementById("bReset").onclick = () => { camera.position.copy(VISTA_INICIAL[0]); controls.target.copy(VISTA_INICIAL[1]); };
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  labels.render(scene, camera);
+});
+window.__listo = true;
+</script>
+<script>
+  // Si three.js no carga (sin internet), muestra un aviso.
+  setTimeout(() => { if (!window.__listo) document.getElementById("error").style.display = "flex"; }, 6000);
+</script>
+</body>
+</html>

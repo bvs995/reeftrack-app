@@ -45,6 +45,7 @@ from backend.routers import (
     maintenance_router,
     push_router,
     legal_router,
+    devices_router,
 )
 
 # Re-exportaciones para compatibilidad con suites de tests existentes
@@ -240,6 +241,7 @@ app.include_router(ai_router)
 app.include_router(maintenance_router)
 app.include_router(push_router)
 app.include_router(legal_router)
+app.include_router(devices_router)
 
 
 # ==============================================================================

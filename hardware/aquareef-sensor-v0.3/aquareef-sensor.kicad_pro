@@ -1,0 +1,6 @@
+{
+  "meta": { "filename": "aquareef-sensor.kicad_pro", "version": 3 },
+  "board": { "design_settings": { "defaults": {}, "rules": { "min_clearance": 0.2, "min_track_width": 0.2, "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3 } } },
+  "sheets": [],
+  "text_variables": {}
+}
