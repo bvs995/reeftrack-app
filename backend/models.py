@@ -1,10 +1,19 @@
 import re
 from enum import Enum
 from datetime import datetime, timezone
+from typing import Optional
 
 def utc_now() -> datetime:
     """Retorna timestamp actual en UTC con zona horaria explícita (P2.17)."""
     return datetime.now(timezone.utc)
+
+
+def as_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    """Las columnas DateTime sin zona (p. ej. measurements.timestamp) guardan UTC.
+    Les pone la zona para que el JSON lleve "+00:00" y el navegador no las lea como hora local."""
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 from typing import Optional, List, Dict, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, EmailStr, field_validator, model_validator
 from sqlalchemy import Column, Integer, Float, String, DateTime, ForeignKey, Text, Boolean, func, JSON, UniqueConstraint
@@ -799,6 +808,11 @@ class MeasurementResponse(MeasurementBase):
     user_id: Optional[int] = None
     timestamp: datetime
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("timestamp")
+    @classmethod
+    def _timestamp_utc(cls, v):
+        return as_utc(v)
 
 # Esquemas y alias para compatibilidad con Parameter / ParameterLog
 class ParameterCreate(MeasurementCreate):
