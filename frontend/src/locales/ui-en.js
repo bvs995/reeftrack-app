@@ -11,6 +11,11 @@ const UI_EN = {
   'Cerrar': 'Close',
   'Cerrar modal': 'Close dialog',
   'Cerrar sesión': 'Sign out',
+  // Periodo de la gráfica de tendencias
+  "7 días": "7 days",
+  "30 días": "30 days",
+  "Todo": "All",
+  "Periodo de la gráfica": "Chart period",
 
   // Notificaciones y matriz de estabilidad
   "Borrar todas": "Clear all",

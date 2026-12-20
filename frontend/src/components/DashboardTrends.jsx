@@ -53,6 +53,39 @@ const DAY_MS = 24 * HOUR_MS;
 const SENSOR_GAP_MS = 15 * 60_000; // más de 15 min sin lecturas corta la línea del sensor
 const SENSOR_COLOR = '#a78bfa';
 
+// Periodos de la gráfica. Con el periodo se elige también cada cuánto se promedian las lecturas
+// del sensor: en 24 h se ve cada lectura (5 min); en periodos largos, promedios de 30 min o 2 h
+// para que la línea sea legible y no una mancha.
+const PERIODS = [
+  { key: '24h', label: '24 h', ms: DAY_MS, bucket: 0 },
+  { key: '7d', label: '7 días', ms: 7 * DAY_MS, bucket: 30 * 60_000 },
+  { key: '30d', label: '30 días', ms: 30 * DAY_MS, bucket: 2 * HOUR_MS },
+  { key: 'all', label: 'Todo', ms: null, bucket: 2 * HOUR_MS },
+];
+const PERIOD_STORAGE_KEY = 'aquareef_trends_period';
+
+// Mediana por bloque de tiempo (bucket ms). Sin bucket, mediana móvil de 3 para quitar picos sueltos.
+function smoothSensor(points, bucket) {
+  if (points.length < 3) return points;
+  const median = arr => { const a = [...arr].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  if (!bucket) {
+    return points.map((p, i) => {
+      const prev = points[i - 1], next = points[i + 1];
+      if (!prev || !next || next.x - prev.x > 3 * SENSOR_GAP_MS) return p;
+      return { x: p.x, y: median([prev.y, p.y, next.y]) };
+    });
+  }
+  const groups = new Map();
+  for (const p of points) {
+    const k = Math.floor(p.x / bucket);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([k, ps]) => ({ x: k * bucket + bucket / 2, y: Number(median(ps.map(q => q.y)).toFixed(3)) }));
+}
+
 // Marcas del eje de tiempo en horas o días redondos (hora local), como mucho ~8.
 function timeAxisTicks(min, max) {
   const steps = [HOUR_MS, 3 * HOUR_MS, 6 * HOUR_MS, 12 * HOUR_MS, DAY_MS, 2 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS, 30 * DAY_MS];
@@ -998,26 +1031,40 @@ export default function DashboardTrends({
   const firstManualTs = validReadings.length ? new Date(validReadings[0].timestamp).getTime() : null;
   const [sensorReadings, setSensorReadings] = useState([]);
   const [sensorTick, setSensorTick] = useState(0);
+  const [periodKey, setPeriodKey] = useState(() => {
+    try { return localStorage.getItem(PERIOD_STORAGE_KEY) || '7d'; } catch { return '7d'; }
+  });
+  const period = PERIODS.find(pp => pp.key === periodKey) || PERIODS[1];
+  const choosePeriod = (key) => {
+    setPeriodKey(key);
+    try { localStorage.setItem(PERIOD_STORAGE_KEY, key); } catch { /* sin almacenamiento */ }
+  };
+  // Inicio del periodo visible (null = todo). Se recalcula al cambiar de periodo o al actualizar.
+  const periodStart = useMemo(() => (period.ms ? Date.now() - period.ms : null), [period.ms, sensorTick]);
   useEffect(() => {
     if (!sensorField || !sensorTankId) { setSensorReadings([]); return undefined; }
-    // Desde la primera medición manual (mínimo 1 día, máximo 30, lo que guarda el servidor).
-    const hours = firstManualTs
-      ? Math.min(24 * 30, Math.max(24, Math.ceil((Date.now() - firstManualTs) / HOUR_MS) + 1))
-      : 24 * 7;
+    // El periodo elegido; en "Todo", desde la primera medición manual (máximo 30 días, lo que guarda el servidor).
+    const hours = period.ms
+      ? Math.round(period.ms / HOUR_MS)
+      : firstManualTs
+        ? Math.min(24 * 30, Math.max(24, Math.ceil((Date.now() - firstManualTs) / HOUR_MS) + 1))
+        : 24 * 7;
     let cancelled = false;
     fetchSensorReadings(sensorTankId, hours)
       .then(data => { if (!cancelled) setSensorReadings(Array.isArray(data?.readings) ? data.readings : []); })
       .catch(() => { if (!cancelled) setSensorReadings([]); });
     return () => { cancelled = true; };
-  }, [sensorField, sensorTankId, firstManualTs, sensorTick]);
+  }, [sensorField, sensorTankId, firstManualTs, sensorTick, period.ms]);
 
   const sensorPoints = useMemo(() => {
     if (!sensorField) return [];
     return sensorReadings
       .filter(r => r[sensorField] !== null && r[sensorField] !== undefined)
       .map(r => ({ x: new Date(r.recorded_at).getTime(), y: Number(r[sensorField]) }))
+      .filter(p => periodStart === null || p.x >= periodStart)
       .sort((a, b) => a.x - b.x);
-  }, [sensorReadings, sensorField]);
+  }, [sensorReadings, sensorField, periodStart]);
+  const sensorLine = useMemo(() => smoothSensor(sensorPoints, period.bucket), [sensorPoints, period.bucket]);
 
   // Tendencia por regresión lineal con R². Solo es "concluyente" con al menos 3 mediciones,
   // un lapso mayor a ~2 horas entre la primera y la última, y R² >= 0.5 (criterio de AquaReef).
@@ -1082,15 +1129,17 @@ export default function DashboardTrends({
   const chartData = useMemo(() => {
     if (validReadings.length === 0 && sensorPoints.length === 0) return null;
 
-    const realPoints = validReadings.map(r => ({
+    const allReal = validReadings.map(r => ({
       x: new Date(r.timestamp).getTime(),
       y: getReadingValue(r, currentParam.key) ?? getReadingValue(r, activeParam) ?? 0,
     }));
+    // Solo las mediciones del periodo; la proyección sigue saliendo de la última medición real.
+    const realPoints = periodStart === null ? allReal : allReal.filter(p => p.x >= periodStart);
 
     const pendienteDiaria = localSlope;
     const projPoints = [];
-    if (trend.conclusive && realPoints.length) {
-      const last = realPoints[realPoints.length - 1];
+    if (trend.conclusive && allReal.length) {
+      const last = allReal[allReal.length - 1];
       projPoints.push(last); // conecta la línea real con la punteada
       for (let day = 1; day <= 3; day++) {
         projPoints.push({ x: last.x + day * DAY_MS, y: Number(Math.max(0, last.y + pendienteDiaria * day).toFixed(3)) });
@@ -1135,35 +1184,40 @@ export default function DashboardTrends({
         // Lecturas del sensor en vivo (no entran en la tendencia ni en la proyección)
         {
           label: tr('Sensor en vivo'),
-          data: sensorPoints,
-          hidden: sensorPoints.length === 0,
+          data: sensorLine,
+          hidden: sensorLine.length === 0,
           borderColor: SENSOR_COLOR,
           backgroundColor: SENSOR_COLOR,
-          borderWidth: 1.5,
-          pointRadius: sensorPoints.length === 1 ? 3 : 0,
+          borderWidth: 2,
+          pointRadius: sensorLine.length === 1 ? 3 : 0,
           pointHoverRadius: 4,
-          spanGaps: SENSOR_GAP_MS,
+          spanGaps: Math.max(SENSOR_GAP_MS, period.bucket * 2.5),
           cubicInterpolationMode: 'monotone',
           fill: false,
           order: 2, // se dibuja detrás de las mediciones manuales
         },
       ]
     };
-  }, [validReadings, sensorPoints, currentParam, localSlope, activeParam, trend]);
+  }, [validReadings, sensorPoints, sensorLine, currentParam, localSlope, activeParam, trend, periodStart, period.bucket]);
 
   // Límites del eje de tiempo: de la primera a la última lectura (manual, proyección o sensor).
   const xRange = useMemo(() => {
     const xs = chartData ? chartData.datasets.flatMap(ds => (ds.hidden ? [] : ds.data.map(p => p.x))) : [];
-    if (!xs.length) return {};
-    let min = Math.min(...xs);
-    let max = Math.max(...xs);
+    if (!xs.length && periodStart === null) return {};
+    // Con periodo, el eje va del inicio del periodo hasta ahora (o hasta el fin de la proyección)
+    let min = periodStart !== null ? periodStart : Math.min(...xs);
+    let max = Math.max(Date.now(), ...(xs.length ? xs : [Date.now()]));
+    // Con periodo, la proyección solo asoma un poco a la derecha (12 % del periodo) para no aplastar los datos
+    if (periodStart !== null) max = Math.min(max, Date.now() + period.ms * 0.12);
     if (max - min < HOUR_MS) { min -= HOUR_MS / 2; max += HOUR_MS / 2; } // un solo punto: margen visible
     return { min, max };
-  }, [chartData]);
+  }, [chartData, periodStart, period.ms]);
 
   // Rango del eje Y: datos + proyección + sensor + zona segura, con un margen. No se fuerza a empezar en 0.
   const yRange = useMemo(() => {
-    const nums = chartData ? chartData.datasets.flatMap(ds => (ds.hidden ? [] : ds.data.map(p => Number(p.y)))) : [];
+    const nums = chartData ? chartData.datasets.flatMap(ds => (ds.hidden ? [] : ds.data
+      .filter(p => periodStart === null || p.x >= periodStart)
+      .map(p => Number(p.y)))) : [];
     const finite = nums.filter(Number.isFinite);
     if (finite.length === 0) return {};
     if (Number.isFinite(currentParam.safeMin)) finite.push(currentParam.safeMin);
@@ -1173,7 +1227,7 @@ export default function DashboardTrends({
     const span = hi - lo;
     const pad = span > 0 ? span * 0.2 : (Math.abs(hi) * 0.05 || 0.1);
     return { min: lo >= 0 ? Math.max(0, lo - pad) : lo - pad, max: hi + pad };
-  }, [chartData, currentParam]);
+  }, [chartData, currentParam, periodStart]);
 
   const isPhosphate = currentParam.key === 'phosphate_ppm' || activeParam === 'phosphate';
   const isSalinity = currentParam.key === 'salinity_ppt' || currentParam.key === 'salinity' || activeParam === 'salinidad';
@@ -1686,6 +1740,25 @@ export default function DashboardTrends({
             <ReefAnalysisCard aquariumData={aquariumAnalysisData} tankId={effectiveTank?.id} />
           </div>
         )}
+
+        {/* Selector de periodo */}
+        <div className="flex items-center justify-end gap-1 mb-2" role="group" aria-label={tr('Periodo de la gráfica')}>
+          {PERIODS.map(pp => (
+            <button
+              key={pp.key}
+              type="button"
+              onClick={() => choosePeriod(pp.key)}
+              aria-pressed={periodKey === pp.key}
+              className={`min-h-[32px] px-3 rounded-lg text-xs font-bold border transition ${
+                periodKey === pp.key
+                  ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                  : 'bg-slate-900/50 border-slate-700 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tr(pp.label)}
+            </button>
+          ))}
+        </div>
 
         {/* Gráfica Original */}
         <div className="h-64 sm:h-80 w-full bg-slate-900/50 rounded-xl p-4 border border-slate-800">
