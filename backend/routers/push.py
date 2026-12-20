@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.sensor_alerts import check_all_offline_sensors
 from backend.auth import get_current_user
 from backend.models import (
     User,
@@ -173,3 +174,20 @@ def cron_send_reminders(
 
     summary = process_daily_maintenance_reminders(db)
     return summary
+
+
+@router.post(
+    "/api/cron/sensor-check",
+    summary="Revisar sensores que dejaron de mandar datos (cada 30 min)"
+)
+def cron_sensor_check(
+    x_cron_secret: Optional[str] = Header(None, alias="X-CRON-SECRET"),
+    db: Session = Depends(get_db)
+):
+    configured_secret = get_cron_secret()
+    if not configured_secret or not x_cron_secret or not secrets.compare_digest(x_cron_secret, configured_secret):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="No autorizado: Encabezado X-CRON-SECRET inválido o ausente."
+        )
+    return check_all_offline_sensors(db)

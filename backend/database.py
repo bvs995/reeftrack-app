@@ -252,6 +252,18 @@ def init_db():
                     conn.execute(text("ALTER TABLE tanks ADD COLUMN lighting_par INTEGER;"))
                 if "flow_profile" not in t_cols:
                     conn.execute(text("ALTER TABLE tanks ADD COLUMN flow_profile VARCHAR(50);"))
+                # Modo ciclado (migración a0c1d2e3f4b5 en producción)
+                if "cycling_started_at" not in t_cols:
+                    conn.execute(text("ALTER TABLE tanks ADD COLUMN cycling_started_at TIMESTAMP;"))
+                if "cycling_completed_at" not in t_cols:
+                    conn.execute(text("ALTER TABLE tanks ADD COLUMN cycling_completed_at TIMESTAMP;"))
+
+        # Estado de alertas del sensor (migración a0c1d2e3f4b5 en producción)
+        if "sensor_devices" in table_names:
+            d_cols = [c["name"] for c in inspector.get_columns("sensor_devices")]
+            if "alert_state" not in d_cols:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE sensor_devices ADD COLUMN alert_state TEXT;"))
 
         # Auto-migración para measurements
         if "measurements" in table_names:

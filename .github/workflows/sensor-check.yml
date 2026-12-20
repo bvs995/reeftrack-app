@@ -1,0 +1,51 @@
+name: Sensores sin datos (cada 30 min)
+
+# Qué hace: llama a /api/cron/sensor-check. El backend busca sensores que llevan más de 30 min
+# sin mandar lecturas (corte de luz, wifi caído, ESP32 colgado) y avisa por push a su dueño,
+# como mucho una vez cada 3 h. Las alertas de temperatura, pH y nivel no necesitan esto: se
+# revisan cada vez que llega una lectura.
+#
+# Usa el mismo secreto CRON_SECRET que los recordatorios de mantenimiento.
+# Nota: GitHub puede retrasar los cron programados varios minutos en horas de mucha carga.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sensor-check
+  cancel-in-progress: false
+
+jobs:
+  sensor-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar sensores
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Falta el secreto CRON_SECRET en GitHub Actions; no se revisan sensores."
+            exit 0
+          fi
+          for intento in 1 2 3; do
+            code=$(curl -sS -o respuesta.json -w '%{http_code}' --max-time 90 \
+              -X POST -H "X-CRON-SECRET: $CRON_SECRET" \
+              https://www.aquareef.app/api/cron/sensor-check) || code=000
+            echo "Intento $intento: HTTP $code"
+            if [ "$code" = "200" ]; then
+              jq '{checked, sent}' respuesta.json
+              exit 0
+            fi
+            if [ "$code" = "401" ]; then
+              echo "::error::El servidor rechazó CRON_SECRET: revisa que sea igual en GitHub y en Render."
+              exit 1
+            fi
+            sleep 20
+          done
+          exit 1
