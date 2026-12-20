@@ -271,8 +271,9 @@ export async function saveMeasurement(data) {
   return recordMeasurement(data?.tank_id, data);
 }
 
-export async function fetchMeasurements(limit = 100, order = 'desc') {
-  const res = await authFetch(`/measurements?limit=${limit}&order=${order}`);
+export async function fetchMeasurements(limit = 100, order = 'desc', tankId = null) {
+  const tankQ = tankId ? `&tank_id=${encodeURIComponent(tankId)}` : '';
+  const res = await authFetch(`/measurements?limit=${limit}&order=${order}${tankQ}`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.detail || 'Error al obtener historial de mediciones');
@@ -280,8 +281,9 @@ export async function fetchMeasurements(limit = 100, order = 'desc') {
   return res.json();
 }
 
-export async function fetchPredictions() {
-  const res = await authFetch('/predictions');
+export async function fetchPredictions(tankId = null) {
+  // Con el acuario: usa su perfil (límites de nitrato, KH, Ca) y no mezcla mediciones de otros acuarios
+  const res = await authFetch(tankId ? `/predictions?tank_id=${encodeURIComponent(tankId)}` : '/predictions');
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.detail || 'Error al obtener cálculo de consumo y predicciones');

@@ -12,7 +12,8 @@ from sqlalchemy import func
 
 from backend.models import (
     Measurement,
-    DiagnosticAudit
+    DiagnosticAudit,
+    salinity_to_sg,
 )
 from backend.marine_profiles import (
     get_marine_profile,
@@ -434,7 +435,7 @@ def obtener_tendencia_ultimas_48h(db: Session, acuario_id: int) -> str:
         kh_val = getattr(reg, "kh", None) or getattr(reg, "alkalinity_dkh", None)
         ca_val = getattr(reg, "calcium", None) or getattr(reg, "calcium_ppm", None) or getattr(reg, "calcio", None)
         po4_val = getattr(reg, "phosphate", None) or getattr(reg, "phosphate_ppm", None) or getattr(reg, "fosfato", None)
-        sal_val = getattr(reg, "salinity", None) or getattr(reg, "salinity_ppt", None)
+        sal_val = salinity_to_sg(getattr(reg, "salinity", None) or getattr(reg, "salinity_ppt", None))
 
         extra = []
         if temp_val is not None:
@@ -510,7 +511,7 @@ def analizar_parametros_estructurado(
     nitrato = first_not_none(datos_acuario.get("nitrato"), datos_acuario.get("nitrate"), datos_acuario.get("nitrate_ppm"))
     fosfato = first_not_none(datos_acuario.get("fosfato"), datos_acuario.get("phosphate"), datos_acuario.get("phosphate_ppm"))
     temperatura = first_not_none(datos_acuario.get("temperatura"), datos_acuario.get("temperature"))
-    salinity = first_not_none(datos_acuario.get("salinity"), datos_acuario.get("salinity_ppt"))
+    salinity = salinity_to_sg(first_not_none(datos_acuario.get("salinity"), datos_acuario.get("salinity_ppt")))
     ammonia = first_not_none(datos_acuario.get("ammonia"), datos_acuario.get("ammonia_ppm"))
     nitrite = first_not_none(datos_acuario.get("nitrite"), datos_acuario.get("nitrite_ppm"))
     trace_elements = datos_acuario.get("trace_elements") or {}

@@ -5,6 +5,7 @@ import os
 import logging
 from typing import List, Optional
 from datetime import datetime, timezone
+from backend.marine_profiles import get_marine_profile
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request, Response, BackgroundTasks
 from sqlalchemy.orm import Session
 
@@ -275,7 +276,11 @@ def get_predictions(
         query = query.filter(Measurement.tank_id == tank_id)
 
     measurements = query.order_by(Measurement.timestamp.asc()).all()
-    predictions = calculate_predictions(measurements)
+    targets = None
+    if tank_id:
+        r_prof = getattr(tank, "reef_profile", None) or getattr(tank, "tank_type", None)
+        targets = get_marine_profile(r_prof).get("targets", {})
+    predictions = calculate_predictions(measurements, targets)
     return predictions
 
 

@@ -333,16 +333,16 @@ def get_tank_analytics(
         Measurement.tank_id == tank.id
     ).order_by(Measurement.timestamp.asc()).all()
 
-    predictions = calculate_predictions(measurements)
-
-    alk = predictions.alkalinity
-    ca = predictions.calcium
-    wc = predictions.water_change_prediction
-
     r_prof = getattr(tank, "reef_profile", None) or getattr(tank, "tank_type", None)
     profile = get_marine_profile(r_prof)
     visible_f = profile.get("visible_fields", {})
     targets = profile.get("targets", {})
+
+    predictions = calculate_predictions(measurements, targets)
+
+    alk = predictions.alkalinity
+    ca = predictions.calcium
+    wc = predictions.water_change_prediction
 
     _ultimos = latest_parameter_values(reversed(measurements))
 
@@ -437,7 +437,10 @@ def get_tank_analytics(
             "days_until": wc.days_until_threshold or 14,
             "suggested_date": wc.suggested_water_change_date or "En 14 días",
             "recommended_percentage": wc.suggested_percentage or 20,
-            "recommended_liters": tank.volume_liters * ((wc.suggested_percentage or 20) / 100.0),
+            "recommended_liters": round(tank.volume_liters * ((wc.suggested_percentage or 20) / 100.0)),
+            "changes_count": wc.suggested_changes_count or 1,
+            "threshold_ppm": wc.threshold_ppm,
+            "target_ppm": wc.target_ppm,
             "reason": wc.message
         }
     }

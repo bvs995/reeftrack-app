@@ -114,7 +114,7 @@ export default function QuickEntryForm({
 
   const loadLatestMeasurement = async () => {
     try {
-      const data = await fetchMeasurements(1, 'desc');
+      const data = await fetchMeasurements(1, 'desc', tankId ?? tank?.id ?? null);
       if (data && data.length > 0) {
         setLastMeasurement(data[0]);
       }

@@ -469,7 +469,7 @@ export default function Dashboard({
                   </span>
                 </div>
                 <h3 className="text-lg sm:text-xl font-black text-white">
-                  {water_change_prediction.recommended_percentage}% ({water_change_prediction.recommended_liters} {t('common.liters')})
+                  {(water_change_prediction.changes_count || 1) > 1 ? `${water_change_prediction.changes_count} × ` : ''}{water_change_prediction.recommended_percentage}% ({water_change_prediction.recommended_liters} {t('common.liters')}{(water_change_prediction.changes_count || 1) > 1 ? ` ${tr('cada uno')}` : ''})
                 </h3>
                 <p className="text-xs text-slate-300 max-w-xl font-medium">
                   {water_change_prediction.reason}

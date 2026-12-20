@@ -8,6 +8,21 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+PPT_TO_SG_FACTOR = 0.000754  # 35 ppt ≈ 1.0264 SG a 25 °C (referencia de refractómetros)
+
+
+def salinity_to_sg(value: Optional[float]) -> Optional[float]:
+    """La salinidad se guarda siempre como densidad (SG). Muchos refractómetros muestran ppt (p. ej. 35):
+    cualquier valor mayor de 5 se toma como ppt y se convierte. Así las gráficas, los rangos del perfil
+    y el diagnóstico comparan siempre la misma unidad."""
+    if value is None:
+        return None
+    v = float(value)
+    if v > 5:
+        return round(1 + v * PPT_TO_SG_FACTOR, 4)
+    return v
+
+
 def as_utc(dt: Optional[datetime]) -> Optional[datetime]:
     """Las columnas DateTime sin zona (p. ej. measurements.timestamp) guardan UTC.
     Les pone la zona para que el JSON lleve "+00:00" y el navegador no las lea como hora local."""
@@ -780,6 +795,9 @@ class MeasurementBase(BaseModel):
             self.salinity_ppt = self.salinity
         elif self.salinity_ppt is not None and self.salinity is None:
             self.salinity = self.salinity_ppt
+        # Una sola unidad en la base de datos: densidad (SG)
+        self.salinity = salinity_to_sg(self.salinity)
+        self.salinity_ppt = salinity_to_sg(self.salinity_ppt)
 
         if self.ammonia is not None and self.ammonia_ppm is None:
             self.ammonia_ppm = self.ammonia
@@ -855,6 +873,8 @@ class WaterChangePrediction(BaseModel):
     days_until_threshold: Optional[float] = None
     suggested_water_change_date: Optional[str] = None
     suggested_percentage: int = 20
+    suggested_changes_count: Optional[int] = None    # cuántos cambios de ese % hacen falta (uno cada 1–2 días)
+    target_ppm: Optional[float] = None               # nivel al que se busca bajar el nitrato
     urgency: str                                    # 'safe', 'approaching', 'immediate', 'inconclusive_trend'
     message: str
     # Campos de metrología e incertidumbre Fase 3
