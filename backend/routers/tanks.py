@@ -2,6 +2,9 @@
 AquaReef - Router de Gestión de Acuarios / Tanques (P2.17)
 """
 import logging
+import hashlib
+from backend.stability import compute_stability
+from backend.maintenance_service import maintenance_due_alerts
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -10,6 +13,7 @@ from backend.database import get_db
 from backend.latest_values import latest_parameter_values
 from backend.auth import get_current_user
 from backend.models import (
+    MaintenanceTask,
     as_utc,
     User,
     Tank,
@@ -401,22 +405,33 @@ def get_tank_analytics(
                 "is_critical": is_crit
             })
 
+    stability = compute_stability(measurements, targets, visible_f)
+    maintenance_tasks = db.query(MaintenanceTask).filter(
+        MaintenanceTask.aquarium_id == tank.id,
+        MaintenanceTask.user_id == current_user.id,
+        MaintenanceTask.is_enabled == True,  # noqa: E712
+    ).all()
+
     return {
         "tank_id": tank.id,
         "tank_name": tank.name,
         "tank_type": tank.tank_type,
         "volume_liters": tank.volume_liters,
-        "health_score": 88 if alk.status == "safe" else 72,
+        "health_score": stability["score"],
+        "stability": stability,
         "parameters": params_list,
         "alerts": [
             {
+                # id estable (mismo texto -> mismo id) para que el usuario pueda borrar el aviso
+                "id": "param-" + hashlib.sha1(a.encode("utf-8")).hexdigest()[:12],
+                "kind": "parameter",
                 "type": "warning" if "advertencia" in a.lower() or "consumo" in a.lower() else "danger",
-                "title": "Alerta de Bioseguridad",
+                "title": "Alerta de parámetros",
                 "message": a,
                 "action": "Ajustar dosificación o cambio de agua preventivo."
             }
             for a in predictions.active_alerts
-        ],
+        ] + maintenance_due_alerts(maintenance_tasks),
         "water_change_prediction": {
             "needed": wc.urgency != "safe",
             "days_until": wc.days_until_threshold or 14,

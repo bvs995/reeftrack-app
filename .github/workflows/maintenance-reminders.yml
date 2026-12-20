@@ -1,0 +1,49 @@
+name: Recordatorios de mantenimiento (push diario)
+
+# Qué hace: una vez al día llama a /api/cron/send-reminders. El backend busca las tareas de
+# mantenimiento vencidas o que vencen hoy y manda un aviso push resumido a cada usuario que
+# activó los recordatorios de mantenimiento.
+#
+# Requiere el secreto CRON_SECRET en GitHub (Settings → Secrets and variables → Actions) con el
+# mismo valor que la variable CRON_SECRET del servicio en Render. Sin él, el paso falla con 401.
+
+on:
+  schedule:
+    # 14:00 UTC = 8:00 a. m. en la Ciudad de México
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Enviar recordatorios
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Falta el secreto CRON_SECRET en GitHub Actions."
+            exit 1
+          fi
+          # El primer intento puede tardar si el servicio de Render está dormido.
+          for intento in 1 2 3; do
+            code=$(curl -sS -o respuesta.json -w '%{http_code}' --max-time 90 \
+              -X POST -H "X-CRON-SECRET: $CRON_SECRET" \
+              https://www.aquareef.app/api/cron/send-reminders) || code=000
+            echo "Intento $intento: HTTP $code"
+            if [ "$code" = "200" ]; then
+              # Solo totales: el repositorio es público y la respuesta trae ids de usuario
+              jq '{processed_users, sent_notifications}' respuesta.json
+              exit 0
+            fi
+            if [ "$code" = "401" ]; then
+              echo "::error::El servidor rechazó CRON_SECRET: revisa que sea igual en GitHub y en Render."
+              exit 1
+            fi
+            sleep 30
+          done
+          exit 1

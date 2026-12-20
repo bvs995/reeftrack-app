@@ -220,9 +220,31 @@ function AppContent() {
   }, [isOnline, isAuthenticated]);
 
   const isEmailVerified = Boolean(user?.email_verified);
-  // Notificaciones = alertas activas del acuario seleccionado (las mismas del Panel).
-  const notificationAlerts = isAuthenticated && isEmailVerified && Array.isArray(analytics?.alerts) ? analytics.alerts : [];
+  // Notificaciones = alertas activas del acuario seleccionado (parámetros y mantenimiento vencido).
+  // Se calculan en el servidor; las que el usuario borra se recuerdan en este dispositivo por id.
+  // Si el aviso cambia (otro valor, otro ciclo de mantenimiento) llega con otro id y vuelve a aparecer.
+  const dismissKey = `aquareef_dismissed_notifications_${activeTank?.id ?? 'none'}`;
+  const [dismissedIds, setDismissedIds] = useState(() => new Set());
+  useEffect(() => {
+    try {
+      setDismissedIds(new Set(JSON.parse(localStorage.getItem(dismissKey) || '[]')));
+    } catch {
+      setDismissedIds(new Set());
+    }
+  }, [dismissKey]);
+  const alertId = (a) => a.id || `${a.title}|${a.message}`;
+  const allAlerts = isAuthenticated && isEmailVerified && Array.isArray(analytics?.alerts) ? analytics.alerts : [];
+  const notificationAlerts = allAlerts.filter(a => !dismissedIds.has(alertId(a)));
   const notificationCount = notificationAlerts.length;
+  const dismissAlerts = (alerts) => {
+    const next = new Set(dismissedIds);
+    alerts.forEach(a => next.add(alertId(a)));
+    // Solo se guardan los ids de avisos que siguen activos, para que la lista no crezca sin fin
+    const activeIds = new Set(allAlerts.map(alertId));
+    const kept = [...next].filter(id => activeIds.has(id));
+    setDismissedIds(new Set(kept));
+    try { localStorage.setItem(dismissKey, JSON.stringify(kept)); } catch { /* almacenamiento lleno o bloqueado */ }
+  };
 
   // Recargar datos cuando cambia el usuario autenticado
   useEffect(() => {
@@ -575,10 +597,12 @@ function AppContent() {
         onClose={() => setIsNotificationModalOpen(false)}
         alerts={notificationAlerts}
         tankName={activeTank?.name}
+        onDismiss={(alert) => dismissAlerts([alert])}
+        onDismissAll={() => dismissAlerts(notificationAlerts)}
         onViewAlert={(alert) => {
           setIsNotificationModalOpen(false);
           if (alert?.parameter) setSelectedCodeForChart(alert.parameter);
-          handleSelectTab(alert?.parameter ? 'trends' : 'dashboard');
+          handleSelectTab(alert?.kind === 'maintenance' ? 'water' : alert?.parameter ? 'trends' : 'dashboard');
         }}
       />
 
