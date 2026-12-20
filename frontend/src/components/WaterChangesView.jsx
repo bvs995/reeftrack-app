@@ -9,6 +9,7 @@ import {
   AlertCircle,
   FileText,
   Wrench,
+  Calculator,
   Check,
   X,
   Pencil,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { fetchWaterChanges, recordWaterChange, updateWaterChange, deleteWaterChange, fetchMaintenanceTasks } from '../api';
 import EquipmentMaintenanceView from './EquipmentMaintenanceView';
+import ConsumptionCalculator from './ConsumptionCalculator';
 import { getProfileConfig } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
 import { localDateTimeValue } from '../utils/localDateTime';
@@ -94,6 +96,8 @@ export default function WaterChangesView({
   const expectedNO3AfterChange = (currentNO3 * (1 - simPct / 100)).toFixed(1);
   const simLiters = ((tank?.volume_liters || 100) * (simPct / 100)).toFixed(1);
   const isMarine = getProfileConfig(tank).isMarine;
+  // KH, calcio y magnesio se consumen en acuarios con corales
+  const hasCoralChemistry = Boolean(getProfileConfig(tank).visibleFields?.calcium);
   const isReef = isMarine;
   const saltNeededKg = isMarine ? ((simLiters * 38.5) / 1000).toFixed(2) : null;
 
@@ -252,9 +256,28 @@ export default function WaterChangesView({
             <span className="w-2 h-2 rounded-full bg-coral-500 animate-pulse" />
           )}
         </button>
+        {hasCoralChemistry && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic();
+              setActiveSubTab('consumption');
+            }}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
+              activeSubTab === 'consumption'
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-neon-cyan'
+                : 'text-slate-400 hover:text-white hover:bg-marine-900/60'
+            }`}
+          >
+            <Calculator className="w-4 h-4" />
+            <span>{tr("Consumo")}</span>
+          </button>
+        )}
       </div>
 
-      {activeSubTab === 'equipment' ? (
+      {activeSubTab === 'consumption' && hasCoralChemistry ? (
+        <ConsumptionCalculator tank={tank} />
+      ) : activeSubTab === 'equipment' ? (
         <EquipmentMaintenanceView
           tank={tank}
           onTaskUpdated={() => {

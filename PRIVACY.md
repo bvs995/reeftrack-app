@@ -1,7 +1,7 @@
 # Política de Privacidad de AquaReef
 
-**Fecha de entrada en vigor**: 25 de noviembre de 2026
-**Versión**: 1.1
+**Fecha de entrada en vigor**: 19 de diciembre de 2026
+**Versión**: 1.2
 
 <!-- NOTA PARA REVISIÓN LEGAL: borrador redactado a partir de lo que hace la app (no es asesoría legal). Revisar contra la LFPDPPP vigente (aviso de privacidad integral, derechos ARCO, transferencias), y GDPR/CCPA si habrá usuarios en la UE o California. Completar los datos marcados entre corchetes antes de publicar. -->
 
@@ -23,12 +23,18 @@ Esta Política de Privacidad (aviso de privacidad) explica qué datos personales
 ## 2. Datos que tratamos
 
 ### 2.1 Datos de tu cuenta
-* Correo electrónico, nombre o alias, contraseña (guardada solo como hash `bcrypt`, nunca en texto plano), preferencia de unidades, plan (Free o Premium) y si verificaste tu correo.
+* Correo electrónico, nombre o alias, contraseña (guardada solo como hash `bcrypt`, nunca en texto plano), preferencia de unidades y si verificaste tu correo.
 * **Para qué**: crear tu cuenta, iniciar sesión, enviarte el correo de verificación y de recuperación de contraseña, y separar tus datos de los de otros usuarios.
 
 ### 2.2 Datos de tus acuarios
-* Nombre y volumen del acuario, tipo (arrecife, agua dulce, etc.), parámetros del agua que registras (pH, KH, calcio, magnesio, nitrato, fosfato, salinidad, temperatura, amoníaco, nitrito, elementos traza), notas, método de prueba, tareas de mantenimiento y cambios de agua.
+* Nombre y volumen del acuario, tipo (arrecife, agua dulce, etc.), parámetros del agua que registras (pH, KH, calcio, magnesio, nitrato, fosfato, salinidad, temperatura, amoníaco, nitrito, elementos traza), notas, método de prueba, tareas de mantenimiento, cambios de agua, entradas de la bitácora, habitantes del acuario y si activaste el modo ciclado.
+* Si conectas un sensor AquaReef: su nombre, la huella (hash) de su token y sus lecturas automáticas (temperatura, pH y nivel de agua) con la fecha y hora. Las lecturas se guardan hasta 90 días.
 * **Para qué**: mostrarte tendencias, calcular proyecciones, generar alertas y recordatorios.
+
+### 2.2.1 Calculadora de consumo
+* Las dosis diarias que escribes en la calculadora se envían para hacer el cálculo y **no se guardan en el servidor**; solo quedan en tu dispositivo para la próxima vez.
+* Cuando aceptas el aviso de la calculadora guardamos una constancia: el tipo de aviso, su versión, una huella (hash) del texto aceptado y la fecha.
+* **Para qué**: mostrarte la estimación y poder acreditar qué aviso aceptaste y cuándo.
 
 ### 2.3 Fotos de pruebas (escaneo con cámara)
 * Cuando usas el escaneo, la foto de tu kit o fotómetro se envía a nuestro servidor, que **elimina sus metadatos EXIF** (incluida la ubicación GPS) y la envía a Google Gemini para leer el valor.
@@ -91,7 +97,8 @@ Al usar estos proveedores, tus datos se almacenan y procesan **fuera de México*
 
 ## 6. Cuánto tiempo conservamos tus datos
 
-* **Cuenta, acuarios, mediciones, tareas, diagnósticos y suscripciones push**: mientras tu cuenta exista. Al eliminarla, se borran de inmediato.
+* **Cuenta, acuarios, mediciones, tareas, bitácora, habitantes, sensores, constancias de avisos aceptados, diagnósticos y suscripciones push**: mientras tu cuenta exista. Al eliminarla, se borran de inmediato.
+* **Lecturas de sensores**: 90 días desde que se reciben.
 * **Sesión**: el token de sesión dura hasta 7 días; al cerrar sesión o eliminar la cuenta se invalida.
 * **Enlaces de recuperación de contraseña**: caducan a los 30 minutos y solo se pueden usar una vez.
 * **Registros de intentos de inicio de sesión (IP y correo)**: se eliminan automáticamente pasadas unas 2 horas.

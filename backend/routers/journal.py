@@ -7,10 +7,17 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from backend.auth import get_current_user
+from backend.consents import (
+    DOSING_KIND, DOSING_POINTS, DOSING_TITLE, DOSING_VERSION, dosing_text_sha256,
+)
+from backend.consumption import ConsumptionRequest, compute_consumption
 from backend.cycling import cycle_status
+from backend.dosing import list_products
+from backend.marine_profiles import get_marine_profile
 from backend.database import get_db
 from backend.models import (
     Measurement,
@@ -23,6 +30,8 @@ from backend.models import (
     TankInhabitantRemove,
     TankInhabitantResponse,
     User,
+    UserConsent,
+    WaterChange,
 )
 
 router = APIRouter(tags=["Bitácora y habitantes"])
@@ -264,3 +273,90 @@ def cancel_cycling(tank_id: int, current_user: User = Depends(get_current_user),
     tank.cycling_completed_at = None
     db.commit()
     return _cycling_payload(db, tank, current_user)
+
+
+# ------------------------------------------------------------------ consumo diario
+
+@router.get("/api/dosing/products", summary="Productos con datos de etiqueta para la calculadora de consumo")
+def dosing_products(current_user: User = Depends(get_current_user)):
+    return list_products()
+
+
+def _dosing_consent(db: Session, user: User) -> Optional[UserConsent]:
+    return (
+        db.query(UserConsent)
+        .filter(UserConsent.user_id == user.id, UserConsent.kind == DOSING_KIND,
+                UserConsent.version == DOSING_VERSION, UserConsent.text_sha256 == dosing_text_sha256())
+        .order_by(UserConsent.accepted_at.desc())
+        .first()
+    )
+
+
+@router.get("/api/dosing/consent", summary="Aviso de la calculadora de consumo y si el usuario ya lo aceptó")
+def get_dosing_consent(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = _dosing_consent(db, current_user)
+    return {
+        "version": DOSING_VERSION,
+        "title": DOSING_TITLE,
+        "points": DOSING_POINTS,
+        "accepted": c is not None,
+        "accepted_at": c.accepted_at.isoformat() if c else None,
+    }
+
+
+class DosingConsentIn(BaseModel):
+    version: str = Field(..., max_length=20)
+    model_config = ConfigDict(extra="forbid")
+
+
+@router.post("/api/dosing/consent", status_code=status.HTTP_201_CREATED,
+             summary="Registrar que el usuario aceptó el aviso de la calculadora")
+def accept_dosing_consent(
+    payload: DosingConsentIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Solo se acepta la versión vigente: si el texto cambió mientras estaba abierto, debe leerlo de nuevo
+    if payload.version != DOSING_VERSION:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="El aviso cambió: vuelve a leerlo antes de aceptarlo.")
+    existing = _dosing_consent(db, current_user)
+    if existing is None:
+        existing = UserConsent(user_id=current_user.id, kind=DOSING_KIND, version=DOSING_VERSION,
+                               text_sha256=dosing_text_sha256())
+        db.add(existing)
+        db.commit()
+        db.refresh(existing)
+    return {"version": DOSING_VERSION, "accepted": True, "accepted_at": existing.accepted_at.isoformat()}
+
+
+@router.post("/api/tanks/{tank_id}/consumption", summary="Consumo diario de KH, calcio y magnesio")
+def tank_consumption(
+    tank_id: int,
+    payload: ConsumptionRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    tank = _owned_tank(db, tank_id, current_user)
+    if _dosing_consent(db, current_user) is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Acepta el aviso de la calculadora antes de usarla.")
+    profile = get_marine_profile(tank.reef_profile or tank.tank_type)
+    targets = {k: v for k, v in (profile.get("targets") or {}).items() if k in ("kh", "calcium", "magnesium")}
+    if "calcium" not in targets:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="La calculadora de consumo es para acuarios de arrecife (corales).")
+    since = datetime.now(timezone.utc) - timedelta(days=payload.window_days + 1)
+    ms = db.query(Measurement).filter(
+        Measurement.tank_id == tank.id, Measurement.user_id == current_user.id, Measurement.timestamp >= since
+    ).all()
+    wcs = [w.performed_at for w in db.query(WaterChange).filter(
+        WaterChange.tank_id == tank.id, WaterChange.performed_at >= since
+    ).all()]
+    volume = float(tank.volume_liters or 0)
+    if volume < 10:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="Configura el volumen neto de agua de tu acuario antes de usar la calculadora.")
+    result = compute_consumption(ms, wcs, volume, targets, payload, dosing_method=tank.dosing_method)
+    result["dosing_method"] = tank.dosing_method
+    return result
