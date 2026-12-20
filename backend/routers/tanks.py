@@ -10,6 +10,7 @@ from backend.database import get_db
 from backend.latest_values import latest_parameter_values
 from backend.auth import get_current_user
 from backend.models import (
+    as_utc,
     User,
     Tank,
     Measurement,
@@ -526,7 +527,7 @@ def get_tank_corrective_actions(
         "water_type": r_prof,
         "profile": profile["name"],
         "has_measurements": True,
-        "measured_at": latest_m.timestamp.isoformat(),
+        "measured_at": as_utc(latest_m.timestamp).isoformat(),
         "actions": actions_dict,
         "actions_list": actions_list,
         "has_active_corrections": has_active,
