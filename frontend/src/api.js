@@ -654,6 +654,66 @@ export async function fetchSensorReadings(tankId, hours = 24) {
   return jsonOrThrow(res, 'Error al obtener las lecturas del sensor');
 }
 
+// ----------------- BITÁCORA, HABITANTES Y MODO CICLADO -----------------
+
+const jsonBody = (method, data) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(data ?? {}),
+});
+
+export async function fetchTankEvents(tankId, days = 90) {
+  const res = await authFetch(`/tanks/${tankId}/events?days=${days}`);
+  return jsonOrThrow(res, 'Error al obtener la bitácora');
+}
+
+export async function createTankEvent(tankId, data) {
+  const res = await authFetch(`/tanks/${tankId}/events`, jsonBody('POST', data));
+  return jsonOrThrow(res, 'Error al guardar en la bitácora');
+}
+
+export async function deleteTankEvent(tankId, eventId) {
+  const res = await authFetch(`/tanks/${tankId}/events/${eventId}`, { method: 'DELETE' });
+  if (!res.ok) await jsonOrThrow(res, 'Error al borrar la entrada');
+  return true;
+}
+
+export async function fetchInhabitants(tankId, includeRemoved = false) {
+  const res = await authFetch(`/tanks/${tankId}/inhabitants?include_removed=${includeRemoved}`);
+  return jsonOrThrow(res, 'Error al obtener los habitantes');
+}
+
+export async function addInhabitant(tankId, data) {
+  const res = await authFetch(`/tanks/${tankId}/inhabitants`, jsonBody('POST', data));
+  return jsonOrThrow(res, 'Error al agregar el habitante');
+}
+
+export async function removeInhabitant(tankId, inhabitantId, reason) {
+  const res = await authFetch(`/tanks/${tankId}/inhabitants/${inhabitantId}/remove`, jsonBody('POST', { reason }));
+  return jsonOrThrow(res, 'Error al actualizar el habitante');
+}
+
+export async function deleteInhabitant(tankId, inhabitantId) {
+  const res = await authFetch(`/tanks/${tankId}/inhabitants/${inhabitantId}`, { method: 'DELETE' });
+  if (!res.ok) await jsonOrThrow(res, 'Error al borrar el habitante');
+  return true;
+}
+
+export async function startCycling(tankId) {
+  const res = await authFetch(`/tanks/${tankId}/cycling/start`, { method: 'POST' });
+  return jsonOrThrow(res, 'Error al activar el modo ciclado');
+}
+
+export async function completeCycling(tankId) {
+  const res = await authFetch(`/tanks/${tankId}/cycling/complete`, { method: 'POST' });
+  return jsonOrThrow(res, 'Error al completar el ciclado');
+}
+
+export async function cancelCycling(tankId) {
+  const res = await authFetch(`/tanks/${tankId}/cycling`, { method: 'DELETE' });
+  return jsonOrThrow(res, 'Error al desactivar el modo ciclado');
+}
+
 // ----------------- MANTENIMIENTO MECÁNICO Y EQUIPO -----------------
 
 export async function fetchMaintenanceTasks(tankId, includeDisabled = true) {

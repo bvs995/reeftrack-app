@@ -28,10 +28,11 @@ import {
   Info,
   Camera
 } from 'lucide-react';
-import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles, fetchSensorReadings } from '../api';
+import { fetchPredictions, fetchMeasurements, fetchPredictiveAnalysis, fetchTankPredictiveAnalysis, fetchMarineProfiles, fetchSensorReadings, fetchTankEvents, fetchWaterChanges } from '../api';
 import { getProfileConfig, getMarineProfile, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import ReefAnalysisCard from './ReefAnalysisCard';
 import { tr } from '../i18nUi';
+import { EVENT_ICONS } from '../utils/tankEvents';
 
 // Registrar plugins requeridos de Chart.js incluyendo annotationPlugin oficial
 ChartJS.register(
@@ -52,6 +53,7 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const SENSOR_GAP_MS = 15 * 60_000; // más de 15 min sin lecturas corta la línea del sensor
 const SENSOR_COLOR = '#a78bfa';
+const EVENT_COLOR = '#f472b6';
 
 // Periodos de la gráfica. Con el periodo se elige también cada cuánto se promedian las lecturas
 // del sensor: en 24 h se ve cada lectura (5 min); en periodos largos, promedios de 30 min o 2 h
@@ -1069,6 +1071,27 @@ export default function DashboardTrends({
     return () => { cancelled = true; };
   }, [sensorField, sensorTankId, firstManualTs, sensorTick, period.ms]);
 
+  // Bitácora y cambios de agua: marcas verticales en la gráfica para relacionar causa y efecto
+  const [chartEvents, setChartEvents] = useState([]);
+  useEffect(() => {
+    if (!sensorTankId) { setChartEvents([]); return undefined; }
+    let cancelled = false;
+    const days = period.ms ? Math.ceil(period.ms / DAY_MS) + 1 : 365;
+    Promise.allSettled([fetchTankEvents(sensorTankId, days), fetchWaterChanges(sensorTankId)]).then(([ev, wc]) => {
+      if (cancelled) return;
+      const evs = ev.status === 'fulfilled' && Array.isArray(ev.value) ? ev.value : [];
+      const wcs = wc.status === 'fulfilled' && Array.isArray(wc.value) ? wc.value : [];
+      setChartEvents([
+        ...evs.map(e => ({ id: `e${e.id}`, x: new Date(e.occurred_at).getTime(), icon: EVENT_ICONS[e.category] || '•', title: e.title })),
+        ...wcs.map(w => ({
+          id: `w${w.id}`, x: new Date(w.performed_at).getTime(), icon: EVENT_ICONS.water,
+          title: `${tr('Cambio de agua')}: ${Math.round(w.volume_liters)} L${w.percentage ? ` (${Math.round(w.percentage)} %)` : ''}`,
+        })),
+      ].filter(e => Number.isFinite(e.x)).sort((a, b) => a.x - b.x));
+    });
+    return () => { cancelled = true; };
+  }, [sensorTankId, period.ms, sensorTick]);
+
   const sensorPoints = useMemo(() => {
     if (!sensorField) return [];
     return sensorReadings
@@ -1242,6 +1265,10 @@ export default function DashboardTrends({
     return { min: lo >= 0 ? Math.max(0, lo - pad) : lo - pad, max: hi + pad };
   }, [chartData, currentParam, periodStart]);
 
+  const visibleEvents = useMemo(() => (
+    xRange.min === undefined ? [] : chartEvents.filter(e => e.x >= xRange.min && e.x <= xRange.max)
+  ), [chartEvents, xRange]);
+
   const isPhosphate = currentParam.key === 'phosphate_ppm' || activeParam === 'phosphate';
   const isSalinity = currentParam.key === 'salinity_ppt' || currentParam.key === 'salinity' || activeParam === 'salinidad';
 
@@ -1312,6 +1339,15 @@ export default function DashboardTrends({
             borderWidth: 0,
             drawTime: 'beforeDatasetsDraw', // Pinta la caja de fondo, detrás de las líneas
           },
+          ...Object.fromEntries(visibleEvents.map(e => [`ev_${e.id}`, {
+            type: 'line', xMin: e.x, xMax: e.x,
+            borderColor: 'rgba(244, 114, 182, 0.55)', borderWidth: 1.5, borderDash: [3, 3],
+            drawTime: 'beforeDatasetsDraw',
+            label: {
+              display: true, content: e.icon, position: 'start',
+              backgroundColor: 'rgba(15, 23, 42, 0.85)', padding: 2, font: { size: 11 },
+            },
+          }])),
           ...(Number.isFinite(currentParam.okMin) && currentParam.okMin < currentParam.safeMin ? {
             aceptableAbajo: {
               type: 'box', yMin: currentParam.okMin, yMax: currentParam.safeMin,
@@ -1840,6 +1876,12 @@ export default function DashboardTrends({
                 <span className="text-slate-300 font-semibold">{tr("Aceptable")}</span>
               </div>
             )}
+            {visibleEvents.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-0 h-3 border-l-2 border-dashed" style={{ borderColor: EVENT_COLOR }} />
+                <span className="text-slate-300 font-semibold">{tr("Eventos")}</span>
+              </div>
+            )}
           </div>
 
           <button
@@ -1850,6 +1892,20 @@ export default function DashboardTrends({
             <span>{tr("Actualizar Gráfica")}</span>
           </button>
         </div>
+        {visibleEvents.length > 0 && (
+          <div className="pt-3">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1.5">{tr("Eventos en este periodo")}</p>
+            <ul className="flex flex-col gap-1 max-h-32 overflow-y-auto pr-1">
+              {[...visibleEvents].reverse().map(e => (
+                <li key={e.id} className="text-xs text-slate-300 flex gap-2">
+                  <span className="text-slate-500 tabular-nums shrink-0">{fmtDay(e.x)} {fmtTime(e.x)}</span>
+                  <span className="shrink-0">{e.icon}</span>
+                  <span className="truncate">{e.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {sensorPoints.length > 0 && (
           <p className="pt-2 text-[11px] text-slate-500 font-semibold">
             {tr("La tendencia y la proyección usan solo tus mediciones manuales; el sensor se muestra aparte como referencia.")}

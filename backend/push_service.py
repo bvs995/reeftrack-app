@@ -201,18 +201,25 @@ def check_and_notify_measurement_alert(
         )
 
         critical_messages = []
+        # En modo ciclado el amoníaco y el nitrito altos son lo esperado: no se avisa por ellos
+        cycling = bool(tank and tank.cycling_started_at and not tank.cycling_completed_at)
+        is_marine = bool(get_marine_profile(reef_profile or getattr(tank, "tank_type", None)).get("is_marine", True))
 
         # Recoger alertas críticas y warnings de marine_alerts
         for ma in marine_alerts:
             sev = ma.get("severity")
+            if cycling and ma.get("parameter") in ("ammonia", "nitrite"):
+                continue
             if sev in ["critical", "warning"]:
                 critical_messages.append(f"{ma.get('title')}: {ma.get('message', '')}")
 
-        # 2. Reglas toxicológicas directas: Amoníaco (NH3) y Nitrito (NO2)
-        if meas.ammonia is not None and float(meas.ammonia) > 0.0:
-            critical_messages.append(f"Amoníaco Tóxico: {meas.ammonia} ppm (Peligro letal para peces y corales).")
-        if meas.nitrite is not None and float(meas.nitrite) > 0.05:
-            critical_messages.append(f"Nitrito Tóxico: {meas.nitrite} ppm (Inhibe el transporte de oxígeno).")
+        # 2. Reglas toxicológicas directas en marinos: Amoníaco y Nitrito. En agua dulce ya las cubre
+        #    evaluate_marine_alerts con el NH3 libre (depende del pH y la temperatura).
+        if not cycling and is_marine:
+            if meas.ammonia is not None and float(meas.ammonia) > 0.0:
+                critical_messages.append(f"Amoníaco Tóxico: {meas.ammonia} ppm (Peligro letal para peces y corales).")
+            if meas.nitrite is not None and float(meas.nitrite) > 0.05:
+                critical_messages.append(f"Nitrito Tóxico: {meas.nitrite} ppm (Inhibe el transporte de oxígeno).")
 
         # 3. Temperatura fuera de rango crítico
         temp = meas.temperature or meas.temperatura

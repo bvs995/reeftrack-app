@@ -4,6 +4,8 @@ AquaReef - Router de Gestión de Acuarios / Tanques (P2.17)
 import logging
 import hashlib
 from backend.stability import compute_stability
+from backend.cycling import cycle_status
+from backend.sensor_alerts import evaluate_sensor_alerts
 from backend.maintenance_service import maintenance_due_alerts
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,8 +14,10 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.latest_values import latest_parameter_values
 from backend.auth import get_current_user
+from datetime import datetime, timezone
 from backend.models import (
     MaintenanceTask,
+    SensorDevice,
     as_utc,
     User,
     Tank,
@@ -405,7 +409,20 @@ def get_tank_analytics(
                 "is_critical": is_crit
             })
 
-    stability = compute_stability(measurements, targets, visible_f)
+    cycling = cycle_status(tank, measurements)
+    sensor_alerts = []
+    for dev in db.query(SensorDevice).filter(SensorDevice.tank_id == tank.id, SensorDevice.revoked_at.is_(None)).all():
+        for sa_ in evaluate_sensor_alerts(db, dev, tank):
+            day = datetime.now(timezone.utc).strftime("%Y%m%d")
+            sensor_alerts.append({
+                "id": f"sensor-{dev.id}-{sa_['kind']}-{day}",
+                "kind": "sensor",
+                "type": sa_["type"],
+                "title": sa_["title"],
+                "message": sa_["message"],
+                "action": "Revisa el equipo del acuario.",
+            })
+    stability = compute_stability(measurements, targets, visible_f, cycling=cycling is not None)
     maintenance_tasks = db.query(MaintenanceTask).filter(
         MaintenanceTask.aquarium_id == tank.id,
         MaintenanceTask.user_id == current_user.id,
@@ -419,6 +436,7 @@ def get_tank_analytics(
         "volume_liters": tank.volume_liters,
         "health_score": stability["score"],
         "stability": stability,
+        "cycling": cycling,
         "parameters": params_list,
         "alerts": [
             {
@@ -431,7 +449,7 @@ def get_tank_analytics(
                 "action": "Ajustar dosificación o cambio de agua preventivo."
             }
             for a in predictions.active_alerts
-        ] + maintenance_due_alerts(maintenance_tasks),
+        ] + maintenance_due_alerts(maintenance_tasks) + sensor_alerts,
         "water_change_prediction": {
             "needed": wc.urgency != "safe",
             "days_until": wc.days_until_threshold or 14,

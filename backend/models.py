@@ -95,6 +95,9 @@ class Tank(Base):
     flow_profile = Column(String(50), nullable=True) # "low_moderate", "moderate_indirect", "high_turbulent"
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # Modo ciclado (acuario nuevo): cuándo empezó y cuándo se dio por completo
+    cycling_started_at = Column(DateTime(timezone=True), nullable=True)
+    cycling_completed_at = Column(DateTime(timezone=True), nullable=True)
 
     # Sinónimos para compatibilidad bilingüe
     nombre = synonym("name")
@@ -348,6 +351,8 @@ class SensorDevice(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
     last_seen_at = Column(DateTime(timezone=True), nullable=True)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
+    # Última notificación enviada por tipo de alerta (JSON {"temp_high": iso, ...}) para no repetirlas
+    alert_state = Column(Text, nullable=True)
 
 
 class SensorReading(Base):
@@ -367,6 +372,40 @@ class SensorReading(Base):
     ph = Column(Float, nullable=True)
     ph_calibrated = Column(Boolean, nullable=True)
     level_cm = Column(Float, nullable=True)
+
+
+class TankEvent(Base):
+    """
+    Bitácora del acuario: lo que pasó y cuándo (pez nuevo, dosificación, cambio de equipo, nota).
+    Sirve para encontrar la causa de un cambio en las gráficas.
+    """
+    __tablename__ = "tank_events"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    tank_id = Column(Integer, ForeignKey("tanks.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    occurred_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    category = Column(String(20), nullable=False, default="note")
+    title = Column(String(120), nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
+
+
+class TankInhabitant(Base):
+    """Habitantes del acuario (peces, corales, invertebrados, plantas)."""
+    __tablename__ = "tank_inhabitants"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    tank_id = Column(Integer, ForeignKey("tanks.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False, default="fish")
+    name = Column(String(80), nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    added_at = Column(DateTime(timezone=True), nullable=False)
+    removed_at = Column(DateTime(timezone=True), nullable=True)
+    removed_reason = Column(String(20), nullable=True)  # "died", "rehomed", "other"
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
 
 
 class RateLimitRecord(Base):
@@ -675,8 +714,15 @@ class TankResponse(BaseModel):
     flow_profile: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime
+    cycling_started_at: Optional[datetime] = None
+    cycling_completed_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("cycling_started_at", "cycling_completed_at")
+    @classmethod
+    def _cycling_utc(cls, v):
+        return as_utc(v)
 
 class AquariumResponse(TankResponse):
     pass
@@ -1152,3 +1198,68 @@ class PushSubscriptionResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
+
+# ==============================================================================
+# BITÁCORA, HABITANTES Y MODO CICLADO
+# ==============================================================================
+
+EVENT_CATEGORIES = ("note", "livestock", "dosing", "feeding", "equipment", "treatment", "water", "other")
+INHABITANT_KINDS = ("fish", "coral", "invertebrate", "plant", "other")
+REMOVAL_REASONS = ("died", "rehomed", "other")
+
+
+class TankEventCreate(BaseModel):
+    occurred_at: Optional[datetime] = None
+    category: Literal[EVENT_CATEGORIES] = "note"
+    title: str = Field(..., min_length=1, max_length=120)
+    notes: Optional[str] = Field(None, max_length=1000)
+    model_config = ConfigDict(extra="forbid")
+
+
+class TankEventResponse(BaseModel):
+    id: int
+    tank_id: int
+    occurred_at: datetime
+    category: str
+    title: str
+    notes: Optional[str] = None
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("occurred_at")
+    @classmethod
+    def _occurred_utc(cls, v):
+        return as_utc(v)
+
+
+class TankInhabitantCreate(BaseModel):
+    kind: Literal[INHABITANT_KINDS] = "fish"
+    name: str = Field(..., min_length=1, max_length=80)
+    quantity: int = Field(1, ge=1, le=999)
+    added_at: Optional[datetime] = None
+    notes: Optional[str] = Field(None, max_length=500)
+    model_config = ConfigDict(extra="forbid")
+
+
+class TankInhabitantRemove(BaseModel):
+    reason: Literal[REMOVAL_REASONS] = "other"
+    removed_at: Optional[datetime] = None
+    model_config = ConfigDict(extra="forbid")
+
+
+class TankInhabitantResponse(BaseModel):
+    id: int
+    tank_id: int
+    kind: str
+    name: str
+    quantity: int
+    added_at: datetime
+    removed_at: Optional[datetime] = None
+    removed_reason: Optional[str] = None
+    notes: Optional[str] = None
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("added_at", "removed_at")
+    @classmethod
+    def _dates_utc(cls, v):
+        return as_utc(v)

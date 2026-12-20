@@ -23,6 +23,8 @@ import {
 import QuickEntryForm from './QuickEntryForm';
 import SensorPanel from './SensorPanel';
 import StabilityMatrix from './StabilityMatrix';
+import CyclingCard from './CyclingCard';
+import TankJournal from './TankJournal';
 import { updateAquariumVolume, fetchMaintenanceTasks, completeMaintenanceTask } from '../api';
 import { getProfileConfig, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
@@ -102,6 +104,7 @@ export default function Dashboard({
     volume_liters,
     health_score,
     stability,
+    cycling,
     parameters = [],
     alerts: allAlerts = [],
     water_change_prediction
@@ -352,6 +355,9 @@ export default function Dashboard({
         </div>
       </div>
 
+      {/* Modo ciclado (acuario nuevo): etapa del ciclo del nitrógeno */}
+      <CyclingCard tankId={tankId} cycling={cycling} onChanged={onMeasurementSaved} />
+
       {/* Formulario de Entrada Rápida Desplegable */}
       {showInlineForm && (
         <div className="glass-panel rounded-3xl p-5 sm:p-7 border border-cyan-500/40 bg-marine-900/95 shadow-neon-cyan animate-in fade-in slide-in-from-top-4 duration-300">
@@ -558,6 +564,9 @@ export default function Dashboard({
           </div>
         </div>
       )}
+
+      {/* Bitácora del acuario e inventario de habitantes */}
+      <TankJournal tankId={tankId} cyclingActive={Boolean(cycling)} onCyclingChanged={onMeasurementSaved} />
     </div>
   );
 }

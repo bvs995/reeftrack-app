@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from backend.auth import get_current_user
 from backend.database import get_db
+from backend.sensor_alerts import notify_sensor_alerts
 from backend.models import (
     SensorDevice,
     SensorDeviceCreate,
@@ -266,4 +267,13 @@ def receive_reading(
         SensorReading.recorded_at < now - timedelta(days=RETENTION_DAYS),
     ).delete(synchronize_session=False)
     db.commit()
+
+    # Alertas en vivo (temperatura, pH, nivel): nunca deben impedir guardar la lectura
+    try:
+        tank = db.query(Tank).filter(Tank.id == device.tank_id).first()
+        if tank:
+            notify_sensor_alerts(db, device, tank, now)
+    except Exception as exc:
+        db.rollback()
+        logger.error("Error evaluando alertas del sensor %s: %s", device.id, exc)
     return {"status": "ok", "next_report_in_s": REPORT_INTERVAL_SECONDS}

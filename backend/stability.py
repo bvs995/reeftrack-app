@@ -157,7 +157,9 @@ def compute_stability(
     targets: Dict[str, Any],
     visible_fields: Dict[str, bool],
     now: Optional[datetime] = None,
+    cycling: bool = False,
 ) -> Dict[str, Any]:
+    """cycling=True (acuario ciclando): amoníaco y nitrito altos son lo esperado y no ponen tope."""
     now = now or datetime.now(timezone.utc)
     measurements = list(measurements_oldest_first)
     rows: List[Dict[str, Any]] = []
@@ -260,7 +262,9 @@ def compute_stability(
         w_measured += weight
         weighted += weight * score
         if r_status == "fuera":
-            if p_key in ("ammonia", "nitrite"):
+            if p_key in ("ammonia", "nitrite") and cycling:
+                pass
+            elif p_key in ("ammonia", "nitrite"):
                 caps.append(f"{NAMES.get(p_key, p_key)} fuera de rango: el puntaje no puede pasar de 40.")
             elif p_key in ("temperature", "salinity"):
                 caps.append(f"{NAMES.get(p_key, p_key)} fuera de rango: el puntaje no puede pasar de 60.")
@@ -293,7 +297,7 @@ def compute_stability(
 
     return {
         "score": score_i,
-        "label": _label(score_i),
+        "label": "Ciclando" if cycling else _label(score_i),
         "confidence": confidence,
         "coverage": round(coverage, 2),
         "measured": measured,
