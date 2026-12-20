@@ -26,6 +26,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from backend.latest_values import value_of
 from backend.uncertainty import get_kit_error_for_parameter
 from backend.models import salinity_to_sg
+from backend.ammonia import free_ammonia
 
 # clave del perfil -> clave de backend/latest_values.py
 PROFILE_TO_PARAM = {
@@ -95,6 +96,19 @@ def _aware(dt: Optional[datetime]) -> Optional[datetime]:
     return dt
 
 
+def _nearest_value(measurements: List[Any], param: str, ts: datetime, within_hours: float = 24.0) -> Optional[float]:
+    best, best_dt = None, None
+    for m in measurements:
+        val = value_of(m, param)
+        mts = _aware(getattr(m, "timestamp", None))
+        if val is None or mts is None:
+            continue
+        dt = abs((mts - ts).total_seconds())
+        if dt <= within_hours * 3600 and (best_dt is None or dt < best_dt):
+            best, best_dt = float(val), dt
+    return best
+
+
 def _label(score: Optional[int]) -> str:
     if score is None:
         return "Sin datos"
@@ -107,7 +121,13 @@ def _label(score: Optional[int]) -> str:
     return "Crítico"
 
 
-def _range_score(v: float, lo: float, hi: float, target: float, err: float, width: float) -> (float, str):
+def _range_score(
+    v: float, lo: float, hi: float, target: float, err: float, width: float,
+    ok_lo: Optional[float] = None, ok_hi: Optional[float] = None,
+) -> (float, str):
+    """Puntaje por rango. Ideal (lo–hi): 100 en la meta a 85 en el borde. Fuera del ideal solo por el
+    margen del kit: 85. Dentro del rango aceptable (ok_lo–ok_hi): de 80 junto al ideal a 60 en el
+    borde aceptable, sin riesgo inmediato. Más allá: de 55 hacia 0 (fuera de rango)."""
     outside = max(0.0, lo - v, v - hi)
     if outside == 0.0:
         half = width / 2.0 or 1.0
@@ -116,6 +136,19 @@ def _range_score(v: float, lo: float, hi: float, target: float, err: float, widt
     outside_eff = max(0.0, outside - err)
     if outside_eff == 0.0:
         return 85.0, "en_margen"
+    ok_lo = lo if ok_lo is None else min(ok_lo, lo)
+    ok_hi = hi if ok_hi is None else max(ok_hi, hi)
+    if ok_lo < lo or ok_hi > hi:
+        if v < lo:
+            band, beyond = lo - ok_lo, ok_lo - v
+        else:
+            band, beyond = ok_hi - hi, v - ok_hi
+        if band > 0 and beyond - err <= 0:
+            frac = min(1.0, max(0.0, outside_eff / band))
+            return 80.0 - 20.0 * frac, "aceptable"
+        if band > 0:
+            beyond_eff = max(0.0, beyond - err)
+            return max(0.0, 55.0 - 55.0 * beyond_eff / width), "fuera"
     return max(0.0, 70.0 - 70.0 * outside_eff / width), "fuera"
 
 
@@ -158,6 +191,8 @@ def compute_stability(
             "unit": UNITS.get(p_key, ""),
             "min": lo,
             "max": hi,
+            "ok_min": spec.get("ok_min"),
+            "ok_max": spec.get("ok_max"),
             "target": target,
             "weight": weight,
             "value": None,
@@ -188,7 +223,20 @@ def compute_stability(
         err = get_kit_error_for_parameter(p_key, v)
         if p_key == "salinity" and 0.9 < v < 1.1:
             err = 0.001  # densidad (SG): el margen en ppt no aplica
-        r_score, r_status = _range_score(v, lo, hi, target, err, width)
+        v_eval = v
+        if p_key == "ammonia":
+            # NH3 libre con el pH y la temperatura medidos más cerca (hasta 24 h) de esa lectura
+            ph_near = _nearest_value(measurements, "ph", last_ts)
+            t_near = _nearest_value(measurements, "temperature", last_ts)
+            free = free_ammonia(v, ph_near, t_near, marine="salinity" in targets)
+            if free is not None:
+                row["free_nh3"] = round(free, 4)
+                if spec.get("basis") == "free_nh3" and v > 0:
+                    # El límite del perfil es para NH3 libre (agua dulce): se evalúa la parte tóxica
+                    err = err * (free / v)
+                    v_eval = free
+                    row["evaluated_as"] = "free_nh3"
+        r_score, r_status = _range_score(v_eval, lo, hi, target, err, width, spec.get("ok_min"), spec.get("ok_max"))
 
         recent = [x for t, x in series if (last_ts - t) <= timedelta(days=VARIATION_DAYS)]
         var_score = None

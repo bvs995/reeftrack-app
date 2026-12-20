@@ -24,7 +24,7 @@ from backend.models import (
     TankUpdateRequest,
 )
 from backend.maintenance_service import seed_default_maintenance_tasks
-from backend.marine_profiles import get_marine_profile
+from backend.marine_profiles import get_marine_profile, alert_bounds
 from backend.analytics import calculate_predictions
 from backend.uncertainty import (
     calculate_measurement_uncertainty,
@@ -511,8 +511,10 @@ def get_tank_corrective_actions(
             t_max = t_spec.get("max")
             target_mid = t_spec.get("target") or t_spec.get("ideal") or ((t_min + t_max) / 2.0 if (t_min is not None and t_max is not None) else None)
 
+            ok_lo, ok_hi = alert_bounds(t_spec)
             if target_mid is not None and (t_min is not None and t_max is not None):
-                if current_val < t_min or current_val > t_max:
+                # Solo se sugiere corregir fuera del rango aceptable; la meta sigue siendo el borde del ideal
+                if current_val < ok_lo or current_val > ok_hi:
                     target_goal = t_min if current_val < t_min else t_max
                     u_int = calculate_measurement_uncertainty(p_key, current_val, kit=kit_name, is_camera_scan=is_cam)
                     max_daily = daily_delta_limits.get(p_key, 0.5)

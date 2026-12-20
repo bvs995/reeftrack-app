@@ -372,9 +372,9 @@ class TestPhase6MandatoryPytest:
             "nombre_acuario": injection_tank_name,
             "volumen_litros": 280.0,
             "ph": 8.2,
-            "kh": 5.5,  # Valor críticamente bajo para SPS (Límite min: 7.5 dKH)
+            "kh": 5.5,  # Valor críticamente bajo para SPS (aceptable desde 7.0 dKH)
             "calcio": 420.0,
-            "magnesio": 1320.0,
+            "magnesio": 1260.0,  # su margen de error cruza el mínimo aceptable (1250): pide repetir la prueba
             "nitrato": 5.0,
             "fosfato": 0.04,
             "tipo": "sps_reef",

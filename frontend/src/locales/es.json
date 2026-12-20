@@ -35,7 +35,7 @@
   "nav": {
     "brand": "AquaReef",
     "pwa": "PWA",
-    "subtitle": "Gestión Predictiva Multi-Usuario para Acuarios de Arrecife",
+    "subtitle": "Tu acuario, medido y explicado",
     "newTank": "Nuevo Acuario",
     "notificationsTitle": "Configurar recordatorios de medición",
     "refreshTitle": "Recargar telemetría",
@@ -45,10 +45,10 @@
     "water": "Mantenimiento",
     "settings": "Ajustes",
     "quickLog": "Registrar Test Rápido",
-    "dashboardTab": "Dashboard & Biometría",
-    "trendsTab": "Gráficas & Proyección de Consumo",
-    "waterTab": "Mantenimiento & Equipo",
-    "settingsTab": "Ajustes & Freemium",
+    "dashboardTab": "Panel",
+    "trendsTab": "Tendencias",
+    "waterTab": "Mantenimiento",
+    "settingsTab": "Ajustes",
     "close": "Cerrar"
   },
   "maintenance": {
@@ -88,7 +88,7 @@
     "welcomeTitle": "Bienvenido a AquaReef",
     "welcomeDesc": "La plataforma predictiva para acuaristas de arrecife y agua dulce. Para acceder a tus telemetrías y proyecciones de consumo coralino, inicia sesión o ingresa como usuario de prueba.",
     "loginBtn": "Iniciar Sesión",
-    "registerBtn": "Crear Cuenta Free",
+    "registerBtn": "Crear cuenta",
     "demoBtn": "Probar Demo (1 Click)"
   },
   "tankTypes": {
@@ -105,7 +105,7 @@
     "plantedType": "🌿 Aquascaping Plantado",
     "communityType": "🐟 Dulce Comunitario",
     "netVolume": "Volumen Neto:",
-    "heroDesc": "Monitoreo biológico continuo con predicción de consumo (variación diaria) y balance iónico.",
+    "heroDesc": "Tus mediciones, tendencias y avisos en un solo lugar.",
     "biologicalStability": "Estabilidad Biológica",
     "criticalParameters": "Parámetros Críticos & Consumo",
     "secondaryParameters": "Biometría Secundaria",
@@ -118,7 +118,7 @@
     "waterChangeNotice": "Cambio de agua sugerido en {{days}} días"
   },
   "trends": {
-    "title": "Gráficas & Proyección de Consumo",
+    "title": "Tendencias",
     "subtitle": "Análisis estadístico con proyección lineal a 3 días y rangos seguros",
     "confidenceNotice": "Se necesitan al menos 3 mediciones recientes para proyectar con alta confianza estadística.",
     "alkConsumption": "Consumo de Alcalinidad",
@@ -175,7 +175,7 @@
   },
   "settings": {
     "title": "Ajustes de la Cuenta",
-    "badge": "Freemium",
+    "badge": "Beta pública",
     "subtitle": "Configuración personal, unidades volumétricas y estado de suscripción comercial.",
     "savedSuccess": "¡Ajustes guardados correctamente!",
     "saveError": "Error al guardar los ajustes",
@@ -232,7 +232,7 @@
     "passLabel": "Contraseña",
     "passHint": "Mínimo 6 caracteres",
     "btnLogin": "Acceder a mi Acuario",
-    "btnRegister": "Registrar Cuenta Free",
+    "btnRegister": "Crear cuenta",
     "orImmediate": "o prueba inmediata",
     "btnDemo": "Entrar con Usuario Demo (demo@aquapulse.io)",
     "securityBadge": "Aislamiento estricto de datos con JWT y PostgreSQL",

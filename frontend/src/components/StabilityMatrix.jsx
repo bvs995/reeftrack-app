@@ -8,6 +8,7 @@ import { tr } from '../i18nUi';
 const STATUS = {
   en_rango: { label: 'En rango', cls: 'text-emerald-300' },
   en_margen: { label: 'En el límite (margen del kit)', cls: 'text-amber-300' },
+  aceptable: { label: 'Aceptable', cls: 'text-amber-300' },
   fuera: { label: 'Fuera de rango', cls: 'text-coral-400' },
   sin_medir: { label: 'Sin medir', cls: 'text-slate-500' },
   desactualizado: { label: 'Más de 30 días', cls: 'text-slate-500' },
@@ -62,7 +63,7 @@ export default function StabilityMatrix({ stability, onClose }) {
             <tr className="text-slate-400 text-left">
               <th className="py-1.5 pr-2 font-semibold">{tr('Parámetro')}</th>
               <th className="py-1.5 pr-2 font-semibold">{tr('Última')}</th>
-              <th className="py-1.5 pr-2 font-semibold">{tr('Rango seguro')}</th>
+              <th className="py-1.5 pr-2 font-semibold">{tr('Ideal')}</th>
               <th className="py-1.5 pr-2 font-semibold text-right">{tr('Rango')}</th>
               <th className="py-1.5 pr-2 font-semibold text-right">{tr('Var.')}</th>
               <th className="hidden sm:table-cell py-1.5 pr-2 font-semibold text-right">{tr('Peso')}</th>
@@ -78,9 +79,24 @@ export default function StabilityMatrix({ stability, onClose }) {
                     <span className="font-semibold text-slate-200 block">{tr(r.name)}</span>
                     <span className={`text-[10px] ${st.cls}`}>{tr(st.label)}</span>
                   </td>
-                  <td className="py-1.5 pr-2 text-slate-200 whitespace-nowrap">{fmt(r.value, r.unit)}</td>
+                  <td className="py-1.5 pr-2 text-slate-200 whitespace-nowrap">
+                    {fmt(r.value, r.unit)}
+                    {r.free_nh3 !== undefined && r.free_nh3 !== null && (
+                      <span
+                        className={`block text-[10px] ${r.evaluated_as === 'free_nh3' ? 'text-cyan-300' : 'text-slate-500'}`}
+                        title={tr('Parte tóxica del amoníaco total, calculada con tu pH y temperatura.')}
+                      >
+                        {tr('NH3 libre')} ≈ {Number(r.free_nh3).toFixed(3)}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-1.5 pr-2 text-slate-400 whitespace-nowrap">
                     {fmt(r.min, r.unit, false)} – {fmt(r.max, r.unit)}
+                    {(r.ok_min !== null && r.ok_min !== undefined) && (
+                      <span className="block text-[10px] text-slate-500">
+                        {tr('aceptable')} {fmt(r.ok_min, r.unit, false)} – {fmt(r.ok_max, r.unit, false)}
+                      </span>
+                    )}
                   </td>
                   <td className={`py-1.5 pr-2 text-right ${scoreCls(r.range_score)}`}>{r.range_score ?? '—'}</td>
                   <td className={`py-1.5 pr-2 text-right ${scoreCls(r.variation_score)}`} title={r.readings ? `${r.readings} ${tr('lecturas en 14 días')}` : ''}>
@@ -104,7 +120,7 @@ export default function StabilityMatrix({ stability, onClose }) {
       <div className="flex gap-2 text-[11px] text-slate-400 leading-relaxed bg-marine-900/60 rounded-xl p-2.5 border border-marine-800">
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-400" />
         <p>
-          {tr('Cómo se calcula: cada parámetro vale 75 % por qué tan cerca está de la meta de tu perfil (100 en la meta, 85 en el borde del rango y menos de 70 fuera) y 25 % por cuánto varió en los últimos 14 días. Se descuenta el margen de error del kit. El total es el promedio ponderado: amoníaco, nitrito, temperatura y salinidad pesan más. Los parámetros sin medir no bajan el puntaje, pero sí la confianza.')}
+          {tr('Cómo se calcula: cada parámetro vale 75 % por qué tan cerca está de la meta de tu perfil (100 en la meta, 85 en el borde del ideal, de 80 a 60 en el rango aceptable y menos de 55 fuera) y 25 % por cuánto varió en los últimos 14 días. Se descuenta el margen de error del kit. El total es el promedio ponderado: amoníaco, nitrito, temperatura y salinidad pesan más. Los parámetros sin medir no bajan el puntaje, pero sí la confianza.')}
         </p>
       </div>
     </div>
