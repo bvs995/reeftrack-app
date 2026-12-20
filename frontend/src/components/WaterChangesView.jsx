@@ -299,7 +299,7 @@ export default function WaterChangesView({
               <div>
                 <span className="font-extrabold text-white text-sm">{tr("Próximo Cambio Sugerido:")} </span>
                 <span className="text-cyan-300 font-extrabold">{wcPrediction.suggested_date} </span>
-                <span className="text-slate-300">({wcPrediction.recommended_percentage}% {tr('del volumen, aprox')} {wcPrediction.recommended_liters} {tr('Litros')}).</span>
+                <span className="text-slate-300">({(wcPrediction.changes_count || 1) > 1 ? `${wcPrediction.changes_count} × ` : ''}{wcPrediction.recommended_percentage}% {tr('del volumen, aprox')} {wcPrediction.recommended_liters} {tr('Litros')}{(wcPrediction.changes_count || 1) > 1 ? ` ${tr('cada uno')}` : ''}).</span>
                 <p className="text-xs text-slate-400 mt-1">{wcPrediction.reason}</p>
               </div>
             </div>

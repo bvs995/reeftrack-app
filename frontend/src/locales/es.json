@@ -150,7 +150,8 @@
     "legendProjected": "Proyección a 3 Días",
     "safeBand": "Rango Seguro ({{min}} - {{max}} {{unit}})",
     "optimalTarget": "Meta óptima: {{target}} {{unit}}",
-    "nitrateNeedMore": "Lectura actual por debajo de {{limit}} ppm. Registra al menos 3 mediciones para proyectar la acumulación."
+    "nitrateNeedMore": "Lectura actual por debajo de {{limit}} ppm. Registra al menos 3 mediciones para proyectar la acumulación.",
+    "nitrateImmediatePlan": "Atención: Nitratos en {{val}} ppm, por encima del límite de tu perfil ({{limit}} ppm). Para bajarlos a ~{{goal}} ppm haz {{count}} cambios de agua del {{pct}}%, uno cada 1–2 días, con agua sin nitrato a la misma salinidad y temperatura. No hagas un solo cambio grande."
   },
   "quickEntry": {
     "cameraBannerTitle": "Captura Rápida por Fotografía",

@@ -25,6 +25,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from backend.latest_values import value_of
 from backend.uncertainty import get_kit_error_for_parameter
+from backend.models import salinity_to_sg
 
 # clave del perfil -> clave de backend/latest_values.py
 PROFILE_TO_PARAM = {
@@ -173,6 +174,8 @@ def compute_stability(
             rows.append(row)
             continue
 
+        if p_key == "salinity":
+            series = [(t, salinity_to_sg(x)) for t, x in series]
         last_ts, v = series[-1]
         age = (now - last_ts).total_seconds() / 86400.0
         row["value"] = v

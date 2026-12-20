@@ -7,6 +7,7 @@ AquaReef - Fase 3:
 - Nutrientes NO3/PO4 en cero se muestran como '< e' (por debajo del límite de detección).
 """
 
+import math
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple, Any
 from backend.models import (
@@ -207,9 +208,44 @@ def analyze_parameter_consumption(
     )
     return param_result, alert
 
+MAX_WATER_CHANGE_PCT = 25  # un solo cambio mayor estresa a los peces (salinidad, temperatura, pH)
+
+
+def water_change_plan(current_ppm: float, goal_ppm: float, max_pct: int = MAX_WATER_CHANGE_PCT) -> Tuple[int, int]:
+    """Cuánto cambiar y cuántas veces para bajar el nitrato de current_ppm a goal_ppm.
+
+    Cada cambio del p % deja el (100 - p) % del nitrato (suponiendo agua nueva sin nitrato).
+    Si basta un solo cambio de hasta max_pct, se redondea a múltiplos de 5 (mínimo 10 %).
+    Si no, se reparten varios cambios de max_pct en días seguidos. Devuelve (porcentaje, cantidad).
+    """
+    if current_ppm is None or goal_ppm is None or current_ppm <= 0 or current_ppm <= goal_ppm:
+        return 15, 1
+    goal = max(goal_ppm, 0.1)
+    needed = 1 - goal / current_ppm
+    if needed <= max_pct / 100:
+        pct = max(10, int(math.ceil(needed * 100 / 5) * 5))
+        return min(pct, max_pct), 1
+    count = int(math.ceil(math.log(goal / current_ppm) / math.log(1 - max_pct / 100)))
+    return max_pct, count
+
+
+def _plan_message(pct: int, count: int, goal: float) -> str:
+    if count <= 1:
+        return f"Se sugiere un cambio de agua del {pct}% y volver a medir."
+    msg = (
+        f"Para bajarlo a ~{goal:g} ppm hacen falta {count} cambios de agua del {pct}%, uno cada 1–2 días, "
+        f"con agua nueva sin nitrato y a la misma salinidad y temperatura. "
+        f"No lo hagas en un solo cambio grande: el cambio brusco estresa a los peces."
+    )
+    if count > 6:
+        msg += " Con un nivel tan alto, revisa también la causa: exceso de comida, filtro sucio o algún animal muerto."
+    return msg
+
+
 def analyze_nitrate_accumulation(
     measurements: List[Measurement],
-    threshold_ppm: float = 20.0
+    threshold_ppm: float = 20.0,
+    goal_ppm: Optional[float] = None,
 ) -> Tuple[WaterChangePrediction, Optional[str]]:
     """
     Proyecta acumulación de nitratos y calcula fecha estimada para sugerir cambio de agua.
@@ -240,14 +276,15 @@ def analyze_nitrate_accumulation(
     kit = getattr(latest_m, "kit", None) if latest_m else None
     is_cam = bool(getattr(latest_m, "is_camera_scan", False)) if latest_m else False
     u_int = calculate_measurement_uncertainty("nitrate", latest_val, kit=kit, is_camera_scan=is_cam)
+    goal = goal_ppm if goal_ppm is not None else round(threshold_ppm * 0.8, 1)
 
     # 0. Una lectura por encima del límite es urgente aunque no haya tendencia:
     #    no hace falta proyectar para saber que hoy ya se superó.
     if latest_val is not None and latest_val >= threshold_ppm and len(points) < 3:
-        pct = 25
+        pct, count = water_change_plan(latest_val, goal)
         msg = (
-            f"Nitrato actual ({u_int.display_value} ppm) supera el umbral seguro de {threshold_ppm:g} ppm. "
-            f"Se sugiere cambio de agua urgente del {pct}% y volver a medir."
+            f"Nitrato actual ({u_int.display_value} ppm) supera el límite de tu perfil ({threshold_ppm:g} ppm). "
+            + _plan_message(pct, count, goal)
         )
         return WaterChangePrediction(
             current_nitrate_ppm=latest_val,
@@ -256,6 +293,8 @@ def analyze_nitrate_accumulation(
             days_until_threshold=0.0,
             suggested_water_change_date="Inmediato (Hoy)",
             suggested_percentage=pct,
+            suggested_changes_count=count,
+            target_ppm=goal,
             urgency="immediate",
             message=msg,
             uncertainty=u_int.error,
@@ -328,14 +367,15 @@ def analyze_nitrate_accumulation(
             display_value=u_int.display_value
         ), None
 
+    count = 1
     if latest_val >= threshold_ppm:
         urgency = "immediate"
         days_until = 0.0
         sugg_date = "Inmediato (Hoy)"
-        pct = 25
+        pct, count = water_change_plan(latest_val, goal)
         msg = (
-            f"Nitrato actual ({u_int.display_value} ppm ± {u_int.error:.2f}) supera el umbral seguro de {threshold_ppm} ppm. "
-            f"Se sugiere cambio de agua urgente del {pct}% para restablecer parámetros."
+            f"Nitrato actual ({u_int.display_value} ppm ± {u_int.error:.2f}) supera el límite de tu perfil ({threshold_ppm:g} ppm). "
+            + _plan_message(pct, count, goal)
         )
         alert = msg
     elif slope_rounded > 0.05:  # Acumulando nitratos
@@ -375,6 +415,8 @@ def analyze_nitrate_accumulation(
         days_until_threshold=days_until,
         suggested_water_change_date=sugg_date,
         suggested_percentage=pct,
+        suggested_changes_count=count,
+        target_ppm=goal,
         urgency=urgency,
         message=msg,
         uncertainty=u_int.error,
@@ -394,7 +436,15 @@ def _as_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-def calculate_predictions(measurements: List[Measurement]) -> PredictionResponse:
+def _range(targets: Optional[dict], key: str, default: Tuple[float, float]) -> Tuple[float, float]:
+    t = (targets or {}).get(key) or {}
+    lo, hi = t.get("min"), t.get("max")
+    if lo is None or hi is None:
+        return default
+    return float(lo), float(hi)
+
+
+def calculate_predictions(measurements: List[Measurement], targets: Optional[dict] = None) -> PredictionResponse:
     """
     Función principal del motor predictivo con metrología de incertidumbre:
     - Evalúa nivel de confianza estadística basado en lecturas de los últimos 14 días.
@@ -428,8 +478,8 @@ def calculate_predictions(measurements: List[Measurement]) -> PredictionResponse
         attr="alkalinity_dkh",
         name="Alcalinidad (dKH)",
         unit="dKH",
-        safe_min=7.5,
-        safe_max=9.0
+        safe_min=_range(targets, "kh", (7.5, 9.0))[0],
+        safe_max=_range(targets, "kh", (7.5, 9.0))[1],
     )
     if alk_alert:
         active_alerts.append(alk_alert)
@@ -440,16 +490,21 @@ def calculate_predictions(measurements: List[Measurement]) -> PredictionResponse
         attr="calcium_ppm",
         name="Calcio (ppm)",
         unit="ppm",
-        safe_min=400.0,
-        safe_max=450.0
+        safe_min=_range(targets, "calcium", (400.0, 450.0))[0],
+        safe_max=_range(targets, "calcium", (400.0, 450.0))[1],
     )
     if ca_alert:
         active_alerts.append(ca_alert)
 
-    # 3. Predicción de acumulación de nitratos (límite 20 ppm)
+    # 3. Acumulación de nitratos: el límite es el máximo del perfil del acuario (20 ppm si no hay perfil).
+    #    La meta al bajarlo: el centro del rango en arrecifes (que necesitan algo de nitrato) o el 80 % del máximo.
+    no3_lo, no3_hi = _range(targets, "nitrate", (0.0, 20.0))
+    no3_hi = no3_hi if no3_hi > 0 else 20.0
+    no3_goal = round((no3_lo + no3_hi) / 2, 1) if no3_lo > 0 else round(no3_hi * 0.8, 1)
     wc_result, no3_alert = analyze_nitrate_accumulation(
         measurements,
-        threshold_ppm=20.0
+        threshold_ppm=no3_hi,
+        goal_ppm=no3_goal,
     )
     if no3_alert:
         active_alerts.append(no3_alert)

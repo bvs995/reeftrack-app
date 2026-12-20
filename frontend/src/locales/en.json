@@ -150,7 +150,8 @@
     "legendProjected": "3-Day Projection",
     "safeBand": "Safe Range ({{min}} - {{max}} {{unit}})",
     "optimalTarget": "Optimal Target: {{target}} {{unit}}",
-    "nitrateNeedMore": "Current reading is below {{limit}} ppm. Log at least 3 measurements to project accumulation."
+    "nitrateNeedMore": "Current reading is below {{limit}} ppm. Log at least 3 measurements to project accumulation.",
+    "nitrateImmediatePlan": "Warning: Nitrate at {{val}} ppm, above your profile limit ({{limit}} ppm). To bring it down to ~{{goal}} ppm, do {{count}} water changes of {{pct}}%, one every 1–2 days, with nitrate-free water at the same salinity and temperature. Don't do one big change."
   },
   "quickEntry": {
     "cameraBannerTitle": "Quick Photo Scan",

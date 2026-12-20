@@ -11,6 +11,7 @@ const UI_EN = {
   'Cerrar': 'Close',
   'Cerrar modal': 'Close dialog',
   'Cerrar sesión': 'Sign out',
+  "cada uno": "each",
   // Periodo de la gráfica de tendencias
   "7 días": "7 days",
   "30 días": "30 days",

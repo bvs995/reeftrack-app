@@ -392,14 +392,16 @@ export default function DashboardTrends({
       setMeasurements(propMeasurements);
       setLoading(false);
     }
-  }, [propPredictions, propMeasurements]);
+  }, [propPredictions, propMeasurements, activeTank?.id, propAcuarioActual?.id]); // al cambiar de acuario se recargan sus datos
 
   const loadData = async () => {
     setLoading(true);
     try {
+      // Las más recientes primero (con 'asc' y límite llegaban las 50 más viejas); la gráfica las ordena.
+      const tankId = activeTank?.id ?? propAcuarioActual?.id ?? null;
       const [preds, meas] = await Promise.all([
-        fetchPredictions(),
-        fetchMeasurements(50, 'asc')
+        fetchPredictions(tankId),
+        fetchMeasurements(200, 'desc', tankId)
       ]);
       setPredictions(preds);
       setMeasurements(meas);
@@ -1544,7 +1546,9 @@ export default function DashboardTrends({
                 {wc?.current_nitrate_ppm === null || wc?.current_nitrate_ppm === undefined ? (
                   t('trends.noNitrateData')
                 ) : wc?.urgency === 'immediate' || wc.current_nitrate_ppm >= (wc.threshold_ppm ?? 20) ? (
-                  t('trends.nitrateImmediate', { val: wc.current_nitrate_ppm, limit: wc.threshold_ppm ?? 20, pct: wc.suggested_percentage || 25 })
+                  (wc.suggested_changes_count || 1) > 1
+                    ? t('trends.nitrateImmediatePlan', { val: wc.current_nitrate_ppm, limit: wc.threshold_ppm ?? 20, pct: wc.suggested_percentage || 25, count: wc.suggested_changes_count, goal: wc.target_ppm })
+                    : t('trends.nitrateImmediate', { val: wc.current_nitrate_ppm, limit: wc.threshold_ppm ?? 20, pct: wc.suggested_percentage || 25 })
                 ) : wc?.days_until_threshold !== null && wc?.days_until_threshold !== undefined ? (
                   <>
                     {t('trends.nitrateRising', {
