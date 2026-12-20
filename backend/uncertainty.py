@@ -127,6 +127,43 @@ def normalize_param_key(param: str) -> str:
     return p
 
 
+# Nombre en español de cada parámetro para los textos que ve el usuario
+PARAM_NAMES_ES: Dict[str, str] = {
+    "kh": "alcalinidad (KH)",
+    "calcium": "calcio",
+    "magnesium": "magnesio",
+    "nitrate": "nitrato (NO₃)",
+    "phosphate": "fosfato (PO₄)",
+    "salinity": "salinidad",
+    "temperature": "temperatura",
+    "ph": "pH",
+    "ammonia": "amoníaco",
+    "nitrite": "nitrito (NO₂)",
+    "gh_dgh": "dureza general (GH)",
+}
+
+
+def param_name_es(param: str) -> str:
+    """Nombre legible en español del parámetro (minúsculas, salvo siglas)."""
+    p = normalize_param_key(param)
+    return PARAM_NAMES_ES.get(p, p)
+
+
+def param_title_es(param: str) -> str:
+    """Igual que param_name_es pero con la primera letra en mayúscula."""
+    n = param_name_es(param)
+    return n[:1].upper() + n[1:] if n and n != "pH" else n
+
+
+# Salinidad expresada como densidad (SG, p. ej. 1.025) en vez de ppt: el refractómetro
+# o densímetro da ±0.001. Aplicar los ±1.0 ppt a una densidad daba intervalos absurdos.
+SALINITY_SG_ERROR = 0.001
+
+
+def is_salinity_sg(param: str, value: float) -> bool:
+    return normalize_param_key(param) == "salinity" and 0.9 < abs(value) < 1.1
+
+
 def get_kit_error_for_parameter(param: str, value: float, kit: Optional[str] = None) -> float:
     """
     Calcula el error base del kit químico según especificaciones técnicas.
@@ -146,6 +183,9 @@ def get_kit_error_for_parameter(param: str, value: float, kit: Optional[str] = N
 
     kit_dict = KIT_CATALOG_SPECS.get(catalog_key, KIT_CATALOG_SPECS["generic"])
     base_err = kit_dict["errors"].get(norm_p, DEFAULT_MEASUREMENT_ERRORS.get(norm_p, 0.1))
+
+    if is_salinity_sg(norm_p, value):
+        return SALINITY_SG_ERROR
 
     # Regla específica NO3: 20% del valor o 0.5 ppm (el mayor)
     if norm_p == "nitrate":
@@ -175,7 +215,8 @@ def calculate_measurement_uncertainty(
 
     # 2. Si proviene del modelo de visión (cámara IA)
     if is_camera_scan:
-        e_vision = 0.10 * abs(val)
+        # En densidad (SG) el 10 % de la lectura no tiene sentido; la cámara añade ±0.002
+        e_vision = 0.002 if is_salinity_sg(norm_p, val) else 0.10 * abs(val)
         e_total = math.sqrt((e_kit ** 2) + (e_vision ** 2))
     else:
         e_total = e_kit
@@ -241,6 +282,10 @@ def evaluate_parameter_with_interval(
     e = interval.error
     v_min = interval.min_val
     v_max = interval.max_val
+    nombre = param_name_es(p_norm)
+    titulo = param_title_es(p_norm)
+    dec = 3 if is_salinity_sg(p_norm, v) else 2
+    fv = lambda x: f"{x:.{dec}f}"
 
     # Si no hay límites definidos
     if safe_min is None and safe_max is None:
@@ -250,7 +295,7 @@ def evaluate_parameter_with_interval(
             severity="safe",
             is_alert=False,
             title="Parámetro Estable",
-            message=f"{p_norm.upper()} dentro de parámetros operativos.",
+            message=f"{titulo} dentro de parámetros operativos.",
             recommendation="Mantener rutina de monitoreo.",
             interval=[v_min, v_max],
             tested_value=v
@@ -263,8 +308,8 @@ def evaluate_parameter_with_interval(
             status="safe",
             severity="safe",
             is_alert=False,
-            title=f"{p_norm.capitalize()} no detectable (Óptimo)",
-            message=f"{p_norm.capitalize()} en nivel indetectable o cero, óptimo para la fauna.",
+            title=f"{titulo} no detectable (óptimo)",
+            message=f"{titulo} en nivel indetectable o cero, óptimo para la fauna.",
             recommendation="Mantener rutina de filtración biológica.",
             interval=[v_min, v_max],
             tested_value=v
@@ -279,10 +324,10 @@ def evaluate_parameter_with_interval(
                 status="confirmed",
                 severity="critical" if (v - safe_max > 2 * e) else "warning",
                 is_alert=True,
-                title=f"Alerta Confirmada: {p_norm.upper()} Excede Límite Máximo",
+                title=f"Alerta confirmada: {nombre} por encima del máximo",
                 message=(
-                    f"Lectura confirmada de {p_norm.upper()} en {v} ± {e:.2f} (intervalo [{v_min:.2f}, {v_max:.2f}]). "
-                    f"Incluso el extremo inferior ({v_min:.2f}) supera el límite seguro de {safe_max} para {profile_name}."
+                    f"Lectura confirmada de {nombre}: {fv(v)} ± {fv(e)} (intervalo {fv(v_min)} a {fv(v_max)}). "
+                    f"Incluso el extremo inferior ({fv(v_min)}) supera el máximo seguro de {safe_max} para {profile_name}."
                 ),
                 recommendation="Aplicar corrección conservadora o suspender adición.",
                 interval=[v_min, v_max],
@@ -297,10 +342,10 @@ def evaluate_parameter_with_interval(
                 status="probable",
                 severity="watch",
                 is_alert=True,
-                title=f"Alerta Probable: {p_norm.upper()} en Umbral Superior de Incertidumbre",
+                title=f"Alerta probable: {nombre} cerca del máximo",
                 message=(
-                    f"Lectura de {p_norm.upper()} en {v} ± {e:.2f} (intervalo [{v_min:.2f}, {v_max:.2f}]). "
-                    f"El margen superior ({v_max:.2f}) supera el límite de {safe_max}, pero el valor nominal no lo confirma totalmente."
+                    f"Lectura de {nombre}: {fv(v)} ± {fv(e)} (intervalo {fv(v_min)} a {fv(v_max)}). "
+                    f"El extremo superior ({fv(v_max)}) pasa el máximo de {safe_max}, pero el valor medido no lo confirma; puede ser margen del kit."
                 ),
                 recommendation="No actuar de inmediato: realizar un retest en 1–2 h para verificar antes de dosificar o corregir.",
                 interval=[v_min, v_max],
@@ -318,10 +363,10 @@ def evaluate_parameter_with_interval(
                 status="confirmed",
                 severity="critical" if (safe_min - v > 2 * e) else "warning",
                 is_alert=True,
-                title=f"Alerta Confirmada: {p_norm.upper()} por Debajo del Mínimo Seguro",
+                title=f"Alerta confirmada: {nombre} por debajo del mínimo",
                 message=(
-                    f"Lectura confirmada de {p_norm.upper()} en {v} ± {e:.2f} (intervalo [{v_min:.2f}, {v_max:.2f}]). "
-                    f"Incluso el extremo superior ({v_max:.2f}) se encuentra bajo el mínimo de {safe_min} para {profile_name}."
+                    f"Lectura confirmada de {nombre}: {fv(v)} ± {fv(e)} (intervalo {fv(v_min)} a {fv(v_max)}). "
+                    f"Incluso el extremo superior ({fv(v_max)}) queda bajo el mínimo de {safe_min} para {profile_name}."
                 ),
                 recommendation="Requiere dosificación correctiva con extremo conservador.",
                 interval=[v_min, v_max],
@@ -336,10 +381,10 @@ def evaluate_parameter_with_interval(
                 status="probable",
                 severity="watch",
                 is_alert=True,
-                title=f"Alerta Probable: {p_norm.upper()} en Umbral Inferior de Incertidumbre",
+                title=f"Alerta probable: {nombre} cerca del mínimo",
                 message=(
-                    f"Lectura de {p_norm.upper()} en {v} ± {e:.2f} (intervalo [{v_min:.2f}, {v_max:.2f}]). "
-                    f"El margen inferior ({v_min:.2f}) cae bajo el mínimo seguro de {safe_min}, pero el extremo superior se mantiene dentro del rango."
+                    f"Lectura de {nombre}: {fv(v)} ± {fv(e)} (intervalo {fv(v_min)} a {fv(v_max)}). "
+                    f"El extremo inferior ({fv(v_min)}) queda bajo el mínimo de {safe_min}, pero el valor medido no lo confirma; puede ser margen del kit."
                 ),
                 recommendation="No actuar de inmediato: realizar un retest en 1–2 h para verificar antes de dosificar.",
                 interval=[v_min, v_max],
@@ -354,8 +399,8 @@ def evaluate_parameter_with_interval(
         status="safe",
         severity="safe",
         is_alert=False,
-        title=f"{p_norm.upper()} Óptimo",
-        message=f"{p_norm.upper()} en {v} ± {e:.2f} dentro del rango seguro [{safe_min}, {safe_max}].",
+        title=f"{titulo} óptimo",
+        message=f"{titulo}: {fv(v)} ± {fv(e)}, dentro del rango seguro de {safe_min} a {safe_max}.",
         recommendation="Mantener rutina habitual.",
         interval=[v_min, v_max],
         tested_value=v
@@ -518,7 +563,7 @@ def calculate_safe_correction(
 
     action_verb = "Aumentar" if deviation > 0 else "Disminuir"
     msg = (
-        f"{action_verb} {p_norm.upper()} de forma gradual: Corrección conservadora de {recommended_today} hoy "
+        f"{action_verb} {param_name_es(p_norm)} de forma gradual: Corrección conservadora de {recommended_today} hoy "
         f"(máximo diario seguro permitido: {daily_allowed}, límite de perfil: {profile_max_daily_change} - error: {error:.2f}). "
         "Retest obligatorio antes de cualquier otra adición."
     )
@@ -570,8 +615,8 @@ def coordinate_chemical_corrections(
                 daily_allowed_change=old_act.daily_allowed_change,
                 recommended_today=0.0,
                 message=(
-                    f"⚠️ Pausado por Interacción Química (Anti-Colapso): No se debe dosificar {old_act.parameter.upper()} "
-                    f"al mismo tiempo que {top_param.upper()}. Corrige primero {top_param.upper()} y realiza un "
+                    f"⚠️ Pausado por Interacción Química (Anti-Colapso): No se debe dosificar {param_name_es(old_act.parameter)} "
+                    f"al mismo tiempo que {param_name_es(top_param)}. Corrige primero {param_name_es(top_param)} y realiza un "
                     "retest obligatorio antes de ajustar este parámetro."
                 ),
                 retest_required=True
@@ -632,7 +677,7 @@ def project_trend_with_uncertainty(
             uncertainty_band=None,
             days_remaining_safe=None,
             estimated_exit_date=None,
-            message=f"Se requieren al menos 3 mediciones de {p_norm.upper()} para calcular proyecciones estadísticas válidas (actuales: {n})."
+            message=f"Se requieren al menos 3 mediciones de {param_name_es(p_norm)} para calcular proyecciones estadísticas válidas (actuales: {n})."
         )
 
     # Extraer arrays x (días) e y (valores)
@@ -714,7 +759,7 @@ def project_trend_with_uncertainty(
     days_remaining = None
     exit_date = None
     status = "safe_projected"
-    alert_msg = f"{p_norm.upper()} estable dentro del rango seguro [{safe_min}, {safe_max}]."
+    alert_msg = f"{param_title_es(p_norm)} estable dentro del rango seguro de {safe_min} a {safe_max}."
 
     # Proyección si desciende hacia safe_min
     if slope < -0.005:

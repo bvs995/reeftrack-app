@@ -14,6 +14,64 @@ import {
 } from 'lucide-react';
 import { tr } from '../i18nUi';
 
+// Nombres que ve el usuario. El backend manda claves técnicas en inglés (severity, parameter,
+// recommended_actions); aquí se traducen para no mezclar idiomas.
+const SEVERITY_LABELS = {
+  ok: 'Estable',
+  safe: 'Estable',
+  watch: 'En observación',
+  warning: 'Advertencia',
+  critical: 'Crítico',
+};
+
+const PARAM_LABELS = {
+  kh: 'Alcalinidad (KH)', alkalinity: 'Alcalinidad (KH)', alkalinity_dkh: 'Alcalinidad (KH)',
+  calcium: 'Calcio', calcium_ppm: 'Calcio', calcio: 'Calcio',
+  magnesium: 'Magnesio', magnesium_ppm: 'Magnesio', magnesio: 'Magnesio',
+  nitrate: 'Nitrato (NO₃)', nitrate_ppm: 'Nitrato (NO₃)', nitrato: 'Nitrato (NO₃)', no3: 'Nitrato (NO₃)',
+  phosphate: 'Fosfato (PO₄)', phosphate_ppm: 'Fosfato (PO₄)', fosfato: 'Fosfato (PO₄)', po4: 'Fosfato (PO₄)',
+  salinity: 'Salinidad', salinity_ppt: 'Salinidad', salinidad: 'Salinidad',
+  temperature: 'Temperatura', temperatura: 'Temperatura',
+  ph: 'pH',
+  ammonia: 'Amoníaco', ammonia_ppm: 'Amoníaco', nh3: 'Amoníaco',
+  nitrite: 'Nitrito (NO₂)', nitrite_ppm: 'Nitrito (NO₂)', no2: 'Nitrito (NO₂)',
+  gh_dgh: 'Dureza general (GH)',
+};
+
+// Acciones del catálogo cerrado del backend, en orden de prioridad. Las descripciones son
+// fijas (no las escribe la IA): no incluyen dosis de productos y siempre van primero
+// confirmar la lectura y hacer cambios graduales.
+const ACTION_INFO = {
+  retest_parameter: {
+    title: 'Repetir la prueba',
+    text: 'Vuelve a medir los parámetros marcados en 1–2 horas, con el mismo kit y reactivos vigentes. Enjuaga el tubo con agua del acuario y respeta los tiempos del fabricante. No corrijas nada hasta confirmar: un error de medición es más común que un cambio real en el agua.',
+  },
+  pause_dosing: {
+    title: 'Pausar la dosificación',
+    text: 'Suspende por ahora los aditivos o bombas dosificadoras relacionados con los parámetros marcados, hasta confirmar la lectura. No cambies varios productos a la vez ni suspendas la alimentación de golpe; cuando el valor regrese al rango, reanuda de forma gradual.',
+  },
+  water_change_small: {
+    title: 'Cambio de agua pequeño',
+    text: 'Haz un cambio de agua de alrededor del 10 % con agua ya preparada a la misma salinidad y temperatura que el acuario. Es la forma más segura de bajar nitratos o fosfatos altos. Si hace falta más, repítelo en días distintos en lugar de hacer un solo cambio grande.',
+  },
+  check_equipment: {
+    title: 'Revisar el equipo',
+    text: 'Comprueba que calentador, termómetro, bombas, skimmer y filtración funcionen bien, y calibra el refractómetro o los sensores si hace tiempo que no lo haces. Muchas lecturas extrañas vienen de un equipo descalibrado.',
+  },
+  monitor_24h: {
+    title: 'Vigilar 24 horas',
+    text: 'Mantén tu rutina sin cambios y vuelve a medir mañana a la misma hora. Observa a peces y corales: apetito, pólipos abiertos, color y respiración. Si notas estrés o la lectura empeora, vuelve a analizar.',
+  },
+  consult_expert: {
+    title: 'Consultar a un especialista',
+    text: 'Si hay animales con signos de estrés o la situación no mejora después de confirmar la lectura, pide opinión en una tienda especializada o a un acuarista con experiencia antes de hacer cambios grandes.',
+  },
+};
+const ACTION_ORDER = Object.keys(ACTION_INFO);
+
+const severityLabel = (sev, fallback) => tr(SEVERITY_LABELS[(sev || '').toLowerCase()] || fallback || sev || '');
+const paramLabel = (key) => tr(PARAM_LABELS[(key || '').toLowerCase()] || key);
+
 const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {}, backendUrl = null, tankId = null }, ref) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
@@ -230,7 +288,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
           <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs rounded-lg flex items-center gap-2.5">
             <Info className="w-4 h-4 shrink-0 text-amber-400" />
             <span className="font-medium">
-              {analysis.disclaimer || "Orientativo, generado por IA y puede contener errores. Verifica con un retest."}
+              {tr(analysis.disclaimer || "Orientativo, generado por IA y puede contener errores. Verifícalo repitiendo la prueba.")}
             </span>
           </div>
 
@@ -239,7 +297,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs uppercase tracking-wider font-semibold opacity-80">{tr("Severidad de Estado:")}</span>
-                <h4 className="text-lg font-bold uppercase">{analysis.severity || analysis.nivel_riesgo}</h4>
+                <h4 className="text-lg font-bold">{severityLabel(analysis.severity, analysis.nivel_riesgo)}</h4>
               </div>
               {analysis.overall_confidence !== undefined && (
                 <div className="text-right">
@@ -251,7 +309,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             {analysis.needs_retest && (
               <div className="mt-2 text-xs font-semibold text-blue-300 flex items-center gap-1.5 bg-blue-950/40 px-2 py-1 rounded border border-blue-800/40">
                 <Clock className="w-3.5 h-3.5 text-blue-400" />
-                <span>{tr("Retest recomendado en 1–2 h para descartar márgenes de incertidumbre.")}</span>
+                <span>{tr("Repite la prueba en 1–2 h para descartar el margen de error del kit.")}</span>
               </div>
             )}
           </div>
@@ -261,7 +319,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             <div className="flex items-center justify-between mb-2.5">
               <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                {tr("Reglas (Inapelable)")}
+                {tr("Reglas (no cambian)")}
               </span>
               <span className="text-xs text-slate-400">{tr("Valores con Margen de Error (±)")}</span>
             </div>
@@ -282,7 +340,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
 
             {/* Alerta Predictiva de 48h de las reglas */}
             <p className="text-xs text-slate-300 mt-2 bg-slate-900/40 p-2.5 rounded border border-slate-700/40">
-              <span className="text-cyan-300 font-semibold block mb-0.5">{tr("Evaluación Determinística:")}</span>
+              <span className="text-cyan-300 font-semibold block mb-0.5">{tr("Evaluación por reglas:")}</span>
               {analysis.alerta_predictiva}
             </p>
           </div>
@@ -307,7 +365,7 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
                 {analysis.findings.map((f, idx) => (
                   <div key={idx} className="text-xs bg-slate-900/50 p-2 rounded flex justify-between items-start gap-2 border border-slate-800">
                     <div>
-                      <span className="font-semibold text-cyan-300 uppercase mr-1.5">[{f.parameter}]:</span>
+                      <span className="font-semibold text-cyan-300 mr-1.5">{paramLabel(f.parameter)}:</span>
                       <span className="text-slate-300">{f.observation}</span>
                     </div>
                     {f.confidence !== undefined && (
@@ -323,14 +381,24 @@ const ReefAnalysisCard = forwardRef(function ReefAnalysisCard({ aquariumData = {
             {/* Acciones del Catálogo Cerrado */}
             {analysis.recommended_actions && analysis.recommended_actions.length > 0 && (
               <div className="mt-3 pt-2.5 border-t border-slate-700/60">
-                <span className="text-xs font-semibold text-slate-400 block mb-1.5">{tr("Acciones Recomendadas (Catálogo Seguro):")}</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {analysis.recommended_actions.map((act, i) => (
-                    <span key={i} className="px-2 py-1 bg-cyan-950/60 text-cyan-300 border border-cyan-700/50 rounded text-xs font-medium">
-                      ✓ {act.replace(/_/g, ' ')}
-                    </span>
-                  ))}
-                </div>
+                <span className="text-xs font-semibold text-slate-400 block mb-1.5">{tr("Acciones recomendadas:")}</span>
+                <ol className="space-y-1.5">
+                  {[...new Set(analysis.recommended_actions)]
+                    .filter(act => ACTION_INFO[act])
+                    .sort((a, b) => ACTION_ORDER.indexOf(a) - ACTION_ORDER.indexOf(b))
+                    .map((act, i) => (
+                      <li key={act} className="text-xs bg-cyan-950/40 border border-cyan-800/50 rounded p-2 flex gap-2">
+                        <span className="shrink-0 w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center text-[11px]">{i + 1}</span>
+                        <div>
+                          <span className="font-semibold text-cyan-300 block">{tr(ACTION_INFO[act].title)}</span>
+                          <span className="text-slate-300 leading-relaxed">{tr(ACTION_INFO[act].text)}</span>
+                        </div>
+                      </li>
+                    ))}
+                </ol>
+                <p className="text-[11px] text-slate-500 mt-2">
+                  {tr("Haz los cambios de uno en uno y de forma gradual. AquaReef no indica dosis de productos: sigue siempre las instrucciones del fabricante.")}
+                </p>
               </div>
             )}
           </div>

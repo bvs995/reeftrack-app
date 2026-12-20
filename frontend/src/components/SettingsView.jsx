@@ -876,7 +876,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificatio
               <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
                 <p className="font-bold">{tr("⚠️ Diagnóstico de IA Orientativo y Preventivo")}</p>
                 <p className="text-xs text-amber-200/80 mt-1">
-                  {tr("Todos los diagnósticos y recomendaciones de AquaReef son de carácter estrictamente orientativo y preventivo. No constituyen prescripción veterinaria ni garantía biológica absoluta. Verifica siempre anomalías críticas con un retest.")}
+                  {tr("Todos los diagnósticos y recomendaciones de AquaReef son de carácter estrictamente orientativo y preventivo. No constituyen prescripción veterinaria ni garantía biológica absoluta. Ante una anomalía crítica, confírmala siempre repitiendo la prueba.")}
                 </p>
               </div>
 
