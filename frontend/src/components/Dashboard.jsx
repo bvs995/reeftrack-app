@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import QuickEntryForm from './QuickEntryForm';
 import SensorPanel from './SensorPanel';
+import StabilityMatrix from './StabilityMatrix';
 import { updateAquariumVolume, fetchMaintenanceTasks, completeMaintenanceTask } from '../api';
 import { getProfileConfig, AQUARIUM_TYPES } from '../utils/marineProfiles';
 import { tr } from '../i18nUi';
@@ -40,6 +41,7 @@ export default function Dashboard({
   const { t, i18n } = useTranslation();
   const [showInlineForm, setShowInlineForm] = useState(false);
   const [overdueTasks, setOverdueTasks] = useState([]);
+  const [showStability, setShowStability] = useState(false);
   const [completingTaskId, setCompletingTaskId] = useState(null);
 
   const triggerHaptic = () => {
@@ -99,10 +101,14 @@ export default function Dashboard({
     tank_type,
     volume_liters,
     health_score,
+    stability,
     parameters = [],
-    alerts = [],
+    alerts: allAlerts = [],
     water_change_prediction
   } = analytics;
+
+  // Las tareas de mantenimiento vencidas ya tienen su propio aviso arriba; aquí solo parámetros
+  const alerts = allAlerts.filter(a => a.kind !== 'maintenance');
 
   const profileConfig = getProfileConfig(activeTank || analytics);
   const visibleFields = profileConfig.visibleFields || {};
@@ -278,21 +284,31 @@ export default function Dashboard({
             </p>
           </div>
 
-          {/* Health Score Pill */}
-          <div className="flex items-center gap-4 self-stretch sm:self-auto justify-between sm:justify-start bg-marine-950/90 p-4 rounded-2xl border border-marine-700/80 shadow-inner">
+          {/* Health Score Pill: al tocarlo muestra la matriz de cálculo */}
+          <button
+            type="button"
+            onClick={() => setShowStability(v => !v)}
+            aria-expanded={showStability}
+            className="flex items-center gap-4 self-stretch sm:self-auto justify-between sm:justify-start bg-marine-950/90 p-4 rounded-2xl border border-marine-700/80 shadow-inner text-left hover:border-cyan-500/50 transition"
+          >
             <div className="flex flex-col">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                 {t('dashboard.biologicalStability')}
               </span>
               <span className="text-xs font-bold text-slate-200">
-                {health_score >= 85 ? t('common.optimal') : health_score >= 70 ? t('common.warning') : t('common.danger')}
+                {health_score == null ? tr('Sin datos') : stability?.label ? tr(stability.label) : health_score >= 85 ? t('common.optimal') : health_score >= 70 ? t('common.warning') : t('common.danger')}
               </span>
+              <span className="text-[10px] text-cyan-400 mt-0.5">{showStability ? tr('Ocultar cálculo') : tr('Ver cómo se calcula')}</span>
             </div>
-            <div className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center font-black text-2xl ${getScoreColor(health_score)}`}>
-              {health_score}%
+            <div className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center font-black text-2xl ${health_score == null ? 'text-slate-400 border-marine-700' : getScoreColor(health_score)}`}>
+              {health_score == null ? '--' : `${health_score}%`}
             </div>
-          </div>
+          </button>
         </div>
+
+        {showStability && stability && (
+          <StabilityMatrix stability={stability} onClose={() => setShowStability(false)} />
+        )}
 
         {/* CONTENEDOR DE BOTONES DE ACCIÓN (Agrupados) */}
         <div className="mt-6 flex flex-col gap-3">

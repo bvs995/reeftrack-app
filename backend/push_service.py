@@ -280,9 +280,10 @@ def process_daily_maintenance_reminders(db: Session) -> Dict[str, Any]:
 
         due_tasks = []
         for t in tasks:
-            status = calculate_task_status(t)
-            if status in ["due_today", "overdue"]:
-                due_tasks.append((t, status))
+            # calculate_task_status devuelve un dict; "due_soon" = vence en 1 día o menos
+            status = calculate_task_status(t)["status"]
+            if status in ("due_soon", "overdue"):
+                due_tasks.append((t, "overdue" if status == "overdue" else "due_today"))
 
         if not due_tasks:
             continue

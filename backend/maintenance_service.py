@@ -251,3 +251,34 @@ def task_to_response_dict(task: MaintenanceTask, now: Optional[datetime] = None)
         "days_until_due": st["days_until_due"],
         "status": st["status"]
     }
+
+
+def maintenance_due_alerts(tasks, now: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    """Avisos para la campana de notificaciones: tareas activas vencidas o que vencen en 1 día o menos.
+    El id incluye la fecha de vencimiento: si el usuario borra el aviso y luego completa la tarea,
+    el siguiente ciclo genera un aviso nuevo."""
+    out: List[Dict[str, Any]] = []
+    for t in tasks:
+        if not getattr(t, "is_enabled", True):
+            continue
+        st = calculate_task_status(t, now)
+        if st["status"] not in ("overdue", "due_soon"):
+            continue
+        due = st["next_due_at"]
+        days = st["days_until_due"]
+        if st["status"] == "overdue":
+            late = max(1, -days) if days is not None else 1
+            msg = f"Venció hace {late} día{'s' if late != 1 else ''}. Márcala como hecha en Mantenimiento cuando la termines."
+            kind = "danger"
+        else:
+            msg = "Toca hoy. Márcala como hecha en Mantenimiento cuando la termines."
+            kind = "warning"
+        out.append({
+            "id": f"maint-{t.id}-{due.strftime('%Y%m%d') if due else 'x'}",
+            "kind": "maintenance",
+            "type": kind,
+            "title": f"Mantenimiento: {t.title}",
+            "message": msg,
+            "action": "Ver mantenimiento",
+        })
+    return out

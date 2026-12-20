@@ -1,11 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BellRing, X, AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { BellRing, X, AlertTriangle, ArrowRight, CheckCircle2, Wrench, Trash2 } from 'lucide-react';
 import PushNotificationSettings from './PushNotificationSettings';
 import NotificationBadge from './NotificationBadge';
 import { tr } from '../i18nUi';
 
-export default function NotificationModal({ isOpen, onClose, alerts = [], tankName, onViewAlert }) {
+export default function NotificationModal({ isOpen, onClose, alerts = [], tankName, onViewAlert, onDismiss, onDismissAll }) {
   const { t } = useTranslation();
 
   if (!isOpen) return null;
@@ -38,17 +38,29 @@ export default function NotificationModal({ isOpen, onClose, alerts = [], tankNa
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
           {/* Alertas activas */}
           <section className="space-y-2.5">
+            {alerts.length > 1 && onDismissAll && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onDismissAll}
+                  className="min-h-[36px] px-3 text-xs font-bold text-slate-400 hover:text-white inline-flex items-center gap-1.5 rounded-xl border border-marine-700 hover:border-slate-500 active:scale-95"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> {tr("Borrar todas")}
+                </button>
+              </div>
+            )}
             {alerts.length === 0 ? (
               <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-200">
                 <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-                <p className="text-sm font-semibold">{tr("Sin notificaciones. Tus parámetros no tienen alertas activas.")}</p>
+                <p className="text-sm font-semibold">{tr("Sin notificaciones pendientes.")}</p>
               </div>
             ) : (
               alerts.map((alert, idx) => {
                 const isDanger = alert.type === 'danger';
+                const Icon = alert.kind === 'maintenance' ? Wrench : AlertTriangle;
                 return (
                   <div
-                    key={idx}
+                    key={alert.id || idx}
                     className={`rounded-2xl p-3.5 border ${
                       isDanger
                         ? 'bg-rose-950/40 border-rose-500/50 text-rose-100'
@@ -56,7 +68,7 @@ export default function NotificationModal({ isOpen, onClose, alerts = [], tankNa
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <AlertTriangle className={`w-5 h-5 mt-0.5 shrink-0 ${isDanger ? 'text-rose-400' : 'text-amber-400'}`} />
+                      <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${isDanger ? 'text-rose-400' : 'text-amber-400'}`} />
                       <div className="flex-1 min-w-0 space-y-1">
                         <h4 className="font-extrabold text-sm text-white leading-tight">{alert.title}</h4>
                         <p className="text-xs text-slate-300 leading-relaxed">{alert.message}</p>
@@ -66,10 +78,21 @@ export default function NotificationModal({ isOpen, onClose, alerts = [], tankNa
                             onClick={() => onViewAlert(alert)}
                             className="min-h-[36px] text-xs font-bold text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 active:scale-95"
                           >
-                            {alert.parameter ? t('trends.viewCurve') : tr("Ver en el panel")} <ArrowRight className="w-3.5 h-3.5" />
+                            {alert.kind === 'maintenance' ? tr("Ver mantenimiento") : alert.parameter ? t('trends.viewCurve') : tr("Ver en el panel")} <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
+                      {onDismiss && (
+                        <button
+                          type="button"
+                          onClick={() => onDismiss(alert)}
+                          className="w-9 h-9 -mr-1 -mt-1 rounded-xl text-slate-400 hover:text-white hover:bg-black/20 flex items-center justify-center shrink-0 active:scale-90"
+                          aria-label={tr("Borrar notificación")}
+                          title={tr("Borrar notificación")}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
