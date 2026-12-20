@@ -129,6 +129,8 @@ export default function DashboardTrends({
   ];
 
   const [availableProfiles, setAvailableProfiles] = useState(TRENDS_PROFILES);
+  // Rangos oficiales del servidor por perfil (ideal y aceptable). La copia local queda como respaldo sin red.
+  const [serverProfiles, setServerProfiles] = useState({});
 
   // Sincronización con catálogo oficial desde GET /api/marine-profiles (Fase 5)
   useEffect(() => {
@@ -153,6 +155,7 @@ export default function DashboardTrends({
           if (mapped.length > 0) {
             setAvailableProfiles(mapped);
           }
+          setServerProfiles(Object.fromEntries(res.profiles.map(p => [p.id, p])));
         }
       })
       .catch(err => {
@@ -679,9 +682,14 @@ export default function DashboardTrends({
     const base = PARAM_CONFIG[activeParam] || PARAM_CONFIG[parametrosAMostrar[0]?.id] || PARAM_CONFIG.fosfatos;
     const param = { ...base };
 
-    // Buscar el rango correspondiente en profileConfig
-    const ranges = profileConfig.ranges || {};
-    const traceRanges = profileConfig.traceElements || {};
+    // Buscar el rango correspondiente: primero el del servidor (fuente oficial), si no la copia local
+    const serverKey = effectiveTank?.reef_profile && serverProfiles[effectiveTank.reef_profile]
+      ? effectiveTank.reef_profile
+      : profileConfig.id;
+    const server = serverProfiles[serverKey];
+    const ranges = { ...(profileConfig.ranges || {}), ...(server?.targets || {}) };
+    const serverTrace = server?.trace_elements && typeof server.trace_elements === 'object' ? server.trace_elements : {};
+    const traceRanges = { ...(profileConfig.traceElements || {}), ...serverTrace };
 
     let targetRange = null;
 
@@ -729,10 +737,13 @@ export default function DashboardTrends({
       if (targetRange.safeMax !== undefined && targetRange.safeMax !== null) {
         param.safeMax = targetRange.safeMax;
       }
+      // Rango aceptable del perfil: fuera del ideal pero sin riesgo inmediato (franja ámbar tenue)
+      param.okMin = Number.isFinite(targetRange.ok_min) ? targetRange.ok_min : undefined;
+      param.okMax = Number.isFinite(targetRange.ok_max) ? targetRange.ok_max : undefined;
       if (targetRange.step) {
         param.step = Number(targetRange.step);
       }
-      if (targetRange.unit !== undefined && targetRange.unit !== '') {
+      if (targetRange.unit !== undefined && targetRange.unit !== '' && targetRange.unit !== 'pH') {
         param.unit = targetRange.unit;
       }
       // Ajustar escala visual suggestedMax
@@ -745,7 +756,7 @@ export default function DashboardTrends({
     }
 
     return param;
-  }, [activeParam, parametrosAMostrar, profileConfig]);
+  }, [activeParam, parametrosAMostrar, profileConfig, serverProfiles, effectiveTank?.reef_profile]);
 
   // Alertas dinámicas especializadas (Oscilación KH 24h, Nutrientes en cero, Fotómetro ULR)
   const marineAlerts = useMemo(() => {
@@ -1300,7 +1311,19 @@ export default function DashboardTrends({
             backgroundColor: 'rgba(16, 185, 129, 0.15)', // Verde translúcido (#10b981 al 15%)
             borderWidth: 0,
             drawTime: 'beforeDatasetsDraw', // Pinta la caja de fondo, detrás de las líneas
-          }
+          },
+          ...(Number.isFinite(currentParam.okMin) && currentParam.okMin < currentParam.safeMin ? {
+            aceptableAbajo: {
+              type: 'box', yMin: currentParam.okMin, yMax: currentParam.safeMin,
+              backgroundColor: 'rgba(245, 158, 11, 0.08)', borderWidth: 0, drawTime: 'beforeDatasetsDraw',
+            },
+          } : {}),
+          ...(Number.isFinite(currentParam.okMax) && currentParam.okMax > currentParam.safeMax ? {
+            aceptableArriba: {
+              type: 'box', yMin: currentParam.safeMax, yMax: currentParam.okMax,
+              backgroundColor: 'rgba(245, 158, 11, 0.08)', borderWidth: 0, drawTime: 'beforeDatasetsDraw',
+            },
+          } : {}),
         }
       }
     }
@@ -1397,8 +1420,9 @@ export default function DashboardTrends({
       )}
 
       {/* ---------------- 1. TARJETAS DE ALERTA PREDICTIVA (ARRIBA) ---------------- */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Tarjeta 1: Consumo Diario de Alcalinidad / Buffer */}
+      <div className={`grid grid-cols-1 gap-4 ${profileConfig.id === 'fish_only' ? '' : 'md:grid-cols-2'}`}>
+        {/* Tarjeta 1: Consumo Diario de Alcalinidad / Buffer (no se muestra en solo peces: no hay consumo) */}
+        {profileConfig.id !== 'fish_only' && (
         <div className="glass-panel rounded-3xl p-5 border border-cyan-500/40 bg-gradient-to-br from-marine-900/95 via-marine-850 to-marine-900 shadow-neon-cyan relative overflow-hidden flex flex-col justify-between">
           <div className="absolute -right-8 -bottom-8 w-36 h-36 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -1509,6 +1533,7 @@ export default function DashboardTrends({
             </button>
           </div>
         </div>
+        )}
 
         {/* Tarjeta 2: Predicción de Nitratos & Cambio de Agua */}
         <div className="glass-panel rounded-3xl p-5 border border-amber-500/40 bg-gradient-to-br from-marine-900/95 via-marine-850 to-marine-900 shadow-lg relative overflow-hidden flex flex-col justify-between">
@@ -1676,7 +1701,7 @@ export default function DashboardTrends({
             <h2 className="text-2xl font-bold text-white flex items-center flex-wrap gap-y-2">
               {currentParam.name}{' '}
               <span className="ml-3 text-xs bg-emerald-900/50 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-800 font-semibold">
-                {tr('Zona Segura:')}{' '}
+                {tr('Ideal:')}{' '}
                 {currentParam.safeMax === 0
                   ? tr('0 (sin trazas)')
                   : currentParam.safeMin !== undefined && currentParam.safeMin !== null
@@ -1684,8 +1709,13 @@ export default function DashboardTrends({
                   : `< ${currentParam.safeMax}`}{' '}
                 {currentParam.unit}
               </span>
+              {Number.isFinite(currentParam.okMin) && Number.isFinite(currentParam.okMax) && (
+                <span className="ml-2 text-xs bg-amber-900/30 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-800/60 font-semibold">
+                  {tr('Aceptable:')} {currentParam.okMin} - {currentParam.okMax} {currentParam.unit}
+                </span>
+              )}
             </h2>
-            <p className="text-sm text-gray-400 mt-1">{tr("Serie histórica con franja verde de rango seguro y proyección punteada a 3 días.")}</p>
+            <p className="text-sm text-gray-400 mt-1">{tr("Franja verde: rango ideal. Franja ámbar: aceptable, sin riesgo inmediato. Línea punteada: proyección a 3 días.")}</p>
           </div>
           
           {/* Grupo de Acciones */}
@@ -1769,7 +1799,7 @@ export default function DashboardTrends({
           {loading ? (
             <div className="h-full flex items-center justify-center text-slate-400 gap-2">
               <Activity className="w-6 h-6 animate-spin text-cyan-400" />
-              <span className="text-xs font-semibold">{tr("Generando proyección matemática...")}</span>
+              <span className="text-xs font-semibold">{tr("Cargando…")}</span>
             </div>
           ) : !chartData ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
@@ -1802,8 +1832,14 @@ export default function DashboardTrends({
             )}
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40" />
-              <span className="text-slate-300 font-semibold">{tr("Zona de Rango Seguro")}</span>
+              <span className="text-slate-300 font-semibold">{tr("Ideal")}</span>
             </div>
+            {(Number.isFinite(currentParam.okMin) || Number.isFinite(currentParam.okMax)) && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-amber-500/15 border border-amber-500/40" />
+                <span className="text-slate-300 font-semibold">{tr("Aceptable")}</span>
+              </div>
+            )}
           </div>
 
           <button

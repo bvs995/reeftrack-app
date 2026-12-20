@@ -67,9 +67,9 @@ class TestAIVerificationPhase4(unittest.TestCase):
             "volumen_litros": 200.0,
             "tipo": "sps_reef",
             "reef_profile": "sps_reef",
-            "kh": 7.0,              # Por debajo del mínimo SPS (7.5)
-            "calcio": 390.0,        # Por debajo del mínimo (420)
-            "magnesio": 1250.0,     # Por debajo del mínimo (1300)
+            "kh": 6.0,              # Por debajo del aceptable SPS (7.0)
+            "calcio": 360.0,        # Por debajo del aceptable (390)
+            "magnesio": 1150.0,     # Por debajo del aceptable (1250)
             "nitrato": 0.0,         # Nutriente en 0 -> alerta oligotrófica
             "fosfato": 0.0
         }, headers=self.headers)

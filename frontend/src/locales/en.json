@@ -35,7 +35,7 @@
   "nav": {
     "brand": "AquaReef",
     "pwa": "PWA",
-    "subtitle": "Predictive Multi-User Management for Reef & Marine Aquariums",
+    "subtitle": "Your aquarium, measured and explained",
     "newTank": "New Tank",
     "notificationsTitle": "Configure test reminders",
     "refreshTitle": "Reload telemetry",
@@ -45,10 +45,10 @@
     "water": "Maintenance",
     "settings": "Settings",
     "quickLog": "Quick Test Log",
-    "dashboardTab": "Dashboard & Biometrics",
-    "trendsTab": "Trends & Consumption Projection",
-    "waterTab": "Maintenance & Equipment",
-    "settingsTab": "Settings & Freemium",
+    "dashboardTab": "Dashboard",
+    "trendsTab": "Trends",
+    "waterTab": "Maintenance",
+    "settingsTab": "Settings",
     "close": "Close"
   },
   "maintenance": {
@@ -88,7 +88,7 @@
     "welcomeTitle": "Welcome to AquaReef",
     "welcomeDesc": "The predictive telemetry platform for reef and freshwater aquarists. To access your data and coral consumption projections, log in or explore with a demo account.",
     "loginBtn": "Log In",
-    "registerBtn": "Create Free Account",
+    "registerBtn": "Create account",
     "demoBtn": "Try Demo (1 Click)"
   },
   "tankTypes": {
@@ -105,7 +105,7 @@
     "plantedType": "🌿 Planted Aquascape",
     "communityType": "🐟 Freshwater Community",
     "netVolume": "Net Volume:",
-    "heroDesc": "Continuous biological telemetry with daily consumption rates and ionic balance predictions.",
+    "heroDesc": "Your measurements, trends and alerts in one place.",
     "biologicalStability": "Biological Stability",
     "criticalParameters": "Critical Parameters & Uptake",
     "secondaryParameters": "Secondary Biometrics",
@@ -118,7 +118,7 @@
     "waterChangeNotice": "Water change suggested in {{days}} days"
   },
   "trends": {
-    "title": "Trends & Consumption Projection",
+    "title": "Trends",
     "subtitle": "Statistical analysis with 3-day linear projection and safe operating ranges",
     "confidenceNotice": "At least 3 recent measurements are required to project with high statistical confidence.",
     "alkConsumption": "Alkalinity Consumption",
@@ -175,7 +175,7 @@
   },
   "settings": {
     "title": "Account Settings",
-    "badge": "Freemium",
+    "badge": "Public beta",
     "subtitle": "Personal profile, volumetric units, and cloud subscription status.",
     "savedSuccess": "Settings saved successfully!",
     "saveError": "Error saving settings",
@@ -232,7 +232,7 @@
     "passLabel": "Password",
     "passHint": "Minimum 6 characters",
     "btnLogin": "Access My Aquarium",
-    "btnRegister": "Create Free Account",
+    "btnRegister": "Create account",
     "orImmediate": "or instant trial",
     "btnDemo": "Sign in with Demo User (demo@aquapulse.io)",
     "securityBadge": "Strict data isolation with JWT and PostgreSQL",

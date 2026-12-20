@@ -66,7 +66,7 @@ export default function Navbar({
               <h1 className="text-xl font-bold text-white tracking-tight">AquaReef</h1>
               <span className="hidden sm:inline text-[10px] font-bold text-cyan-400 bg-cyan-950/50 border border-cyan-800/80 px-1.5 py-0.5 rounded-full uppercase">PWA</span>
             </div>
-            <p className="text-xs text-gray-400 hidden sm:block">{tr("Gestión Predictiva Multi-Usuario para Acuarios de Arrecife")}</p>
+            <p className="text-xs text-gray-400 hidden sm:block">{tr("Tu acuario, medido y explicado")}</p>
           </div>
         </div>
 
@@ -185,15 +185,12 @@ export default function Navbar({
                     triggerHaptic();
                     if (onOpenSettings) onOpenSettings();
                   }}
-                  title={`${tr('Perfil:')} ${user?.email} (${t('common.free')})`}
+                  title={`${tr('Perfil:')} ${user?.email}`}
                   className="min-h-[44px] px-2.5 sm:px-3 rounded-2xl bg-marine-900 border border-marine-700/80 hover:border-cyan-400/80 flex items-center gap-2 transition active:scale-95"
                 >
                   <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 text-marine-950 font-black text-xs flex items-center justify-center">
                     {initials}
                   </div>
-                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    {user?.subscription_tier?.toUpperCase() || t('common.free')}
-                  </span>
                 </button>
               ) : (
                 <button

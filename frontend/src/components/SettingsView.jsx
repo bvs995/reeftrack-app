@@ -131,13 +131,6 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificatio
     i18n.changeLanguage(nextLang);
   };
 
-  const handlePremiumClick = () => {
-    triggerHaptic();
-    const el = document.getElementById('premium-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
 
   const handleSaveProfile = async (e) => {
     if (e) e.preventDefault();
@@ -232,18 +225,6 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificatio
 
           {/* Bloque de Opciones */}
           <div className="bg-slate-800 rounded-xl divide-y divide-slate-700 overflow-hidden border border-slate-700">
-            {/* Opción Premium */}
-            <button
-              type="button"
-              onClick={() => openAuthModal('register')}
-              className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
-            >
-              <span className="flex items-center">
-                <span className="bg-cyan-500 text-black px-2 py-1 rounded text-xs font-bold mr-3">P</span>
-                AquaReef Premium
-              </span>
-              <span className="text-gray-400">{'>'}</span>
-            </button>
 
             {/* Opción Idioma */}
             <button
@@ -317,19 +298,6 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificatio
 
         {/* Bloque de Opciones */}
         <div className="bg-slate-800 rounded-xl divide-y divide-slate-700 overflow-hidden border border-slate-700">
-          
-          {/* Opción Premium */}
-          <button 
-            type="button"
-            onClick={handlePremiumClick}
-            className="w-full flex justify-between items-center p-4 text-left text-white hover:bg-slate-700/50 transition cursor-pointer"
-          >
-            <span className="flex items-center">
-              <span className="bg-cyan-500 text-black px-2 py-1 rounded text-xs font-bold mr-3">P</span>
-              AquaReef Premium
-            </span>
-            <span className="text-gray-400">{'>'}</span>
-          </button>
 
           {/* Notificaciones (antes era la campana de la barra superior) */}
           {onOpenNotifications && (
@@ -621,118 +589,7 @@ export default function SettingsView({ onOpenAuthModal, onOpenAdmin, notificatio
         </div>
       </section>
 
-      {/* 3. SECCIÓN DE SUSCRIPCIÓN FREEMIUM */}
-      <section id="premium-section" className="bg-gradient-to-b from-marine-900 to-marine-950 border border-marine-800 rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden">
-        {/* Glow de fondo */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex items-center justify-between pb-4 border-b border-marine-800">
-          <div className="flex items-center gap-2.5">
-            <Crown className="w-5 h-5 text-amber-400" />
-            <h2 className="text-base sm:text-lg font-black text-white">{t('settings.subTitle')}</h2>
-          </div>
-          <span className="text-xs font-black uppercase px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-            {t('settings.currentPlan')}
-          </span>
-        </div>
-
-        {/* Tarjeta de Comparación Freemium */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
-          {/* Beneficios Incluidos en Free */}
-          <div className="bg-marine-950/80 border border-marine-800 rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Layers className="w-4 h-4 text-cyan-400" />
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                {t('settings.includedTitle')}
-              </h3>
-            </div>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span><strong>{t('settings.incTank')}</strong></span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{t('settings.incPred')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{t('settings.incAI')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{t('settings.incPush')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{t('settings.incCloud')}</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Próximas funciones en Premium */}
-          <div className="bg-marine-950/80 border border-purple-500/30 rounded-2xl p-4 sm:p-5 relative">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-400" />
-                <h3 className="text-sm font-bold text-purple-300 uppercase tracking-wider">
-                  {t('settings.proTitle')}
-                </h3>
-              </div>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">
-                {t('settings.phase2')}
-              </span>
-            </div>
-            <ul className="space-y-2.5 text-xs text-slate-400">
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                <span>{t('settings.proTanks')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                <span>{t('settings.proReports')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                <span>{t('settings.proAlerts')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                <span>{t('settings.proControllers')}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                <span>{t('settings.proSupport')}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Botón Inactivo Upgrade a Premium */}
-        <div className="mt-6 pt-5 border-t border-marine-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-extrabold text-white">AquaReef Pro / Premium</span>
-              <span className="text-xs text-purple-300 font-bold">{t('settings.proPrice')}</span>
-            </div>
-            <p className="text-xs text-slate-400">
-              {t('settings.gatewayNotice')}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled
-            className="w-full sm:w-auto min-h-[46px] px-6 rounded-2xl bg-gradient-to-r from-purple-700 via-indigo-600 to-purple-800 text-purple-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 opacity-60 cursor-not-allowed border border-purple-400/30 shadow-none"
-            title={t('settings.gatewayNotice')}
-          >
-            <Lock className="w-4 h-4 text-purple-300" />
-            <span>{t('settings.upgradeBtn')}</span>
-          </button>
-        </div>
-      </section>
-
-      {/* 4. SECCIÓN DE NOTIFICACIONES PUSH EN TIEMPO REAL */}
+{/* 4. SECCIÓN DE NOTIFICACIONES PUSH EN TIEMPO REAL */}
       <section className="bg-marine-900/90 border border-marine-800/90 rounded-3xl p-5 sm:p-7 shadow-xl">
         <PushNotificationSettings compact={false} />
       </section>

@@ -11,6 +11,17 @@ const UI_EN = {
   'Cerrar': 'Close',
   'Cerrar modal': 'Close dialog',
   'Cerrar sesión': 'Sign out',
+  // Rango ideal / aceptable, NH3 libre y textos simplificados
+  "Ideal": "Ideal",
+  "aceptable": "acceptable",
+  "Aceptable": "Acceptable",
+  "Ideal:": "Ideal:",
+  "Aceptable:": "Acceptable:",
+  "Franja verde: rango ideal. Franja ámbar: aceptable, sin riesgo inmediato. Línea punteada: proyección a 3 días.": "Green band: ideal range. Amber band: acceptable, no immediate risk. Dotted line: 3-day projection.",
+  "NH3 libre": "Free NH3",
+  "Parte tóxica del amoníaco total, calculada con tu pH y temperatura.": "Toxic part of total ammonia, calculated from your pH and temperature.",
+  "Cargando…": "Loading…",
+  "Tu acuario, medido y explicado": "Your aquarium, measured and explained",
   "cada uno": "each",
   // Periodo de la gráfica de tendencias
   "7 días": "7 days",
@@ -47,7 +58,7 @@ const UI_EN = {
   "lecturas en 14 días": "readings in 14 days",
   "Atención": "Attention",
   "Inestable": "Unstable",
-  "Cómo se calcula: cada parámetro vale 75 % por qué tan cerca está de la meta de tu perfil (100 en la meta, 85 en el borde del rango y menos de 70 fuera) y 25 % por cuánto varió en los últimos 14 días. Se descuenta el margen de error del kit. El total es el promedio ponderado: amoníaco, nitrito, temperatura y salinidad pesan más. Los parámetros sin medir no bajan el puntaje, pero sí la confianza.": "How it is calculated: each parameter counts 75% for how close it is to your profile target (100 at the target, 85 at the edge of the range, below 70 outside it) and 25% for how much it varied in the last 14 days. The kit margin of error is discounted. The total is a weighted average: ammonia, nitrite, temperature and salinity weigh more. Unmeasured parameters do not lower the score, but they lower the confidence.",
+  "Cómo se calcula: cada parámetro vale 75 % por qué tan cerca está de la meta de tu perfil (100 en la meta, 85 en el borde del ideal, de 80 a 60 en el rango aceptable y menos de 55 fuera) y 25 % por cuánto varió en los últimos 14 días. Se descuenta el margen de error del kit. El total es el promedio ponderado: amoníaco, nitrito, temperatura y salinidad pesan más. Los parámetros sin medir no bajan el puntaje, pero sí la confianza.": "How it is calculated: each parameter counts 75% for how close it is to your profile target (100 at the target, 85 at the edge of the ideal range, 80 to 60 in the acceptable range and below 55 outside it) and 25% for how much it varied in the last 14 days. The kit margin of error is discounted. The total is a weighted average: ammonia, nitrite, temperature and salinity weigh more. Unmeasured parameters do not lower the score, but they lower the confidence.",
 
   // Panel principal
   'Registrar Medición': 'Log Measurement',

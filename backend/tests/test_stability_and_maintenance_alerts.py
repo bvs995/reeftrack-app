@@ -43,7 +43,7 @@ def test_high_nitrate_lowers_score_and_changes_with_data():
     s_bad = compute_stability(bad, t, v, now=NOW)["score"]
     assert s_good > s_bad
     row = next(r for r in compute_stability(bad, t, v, now=NOW)["rows"] if r["parameter"] == "nitrate")
-    assert row["status"] == "fuera" and row["score"] == 0
+    assert row["status"] == "fuera" and row["score"] <= 15  # 80 ppm, el doble del aceptable (40) en FOWLR
 
 
 def test_ammonia_out_of_range_caps_score():

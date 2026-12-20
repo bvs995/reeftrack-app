@@ -8,6 +8,8 @@ Soporta exactamente 5 perfiles marinos:
 5. sps_reef: Arrecife SPS (Pólipo Corto)
 """
 from typing import Dict, Any, Optional, List, Tuple
+
+from backend.ammonia import free_ammonia
 from datetime import datetime, timedelta, timezone
 from backend.uncertainty import (
     calculate_measurement_uncertainty,
@@ -53,14 +55,14 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": False
         },
         "targets": {
-            "salinity": {"min": 1.020, "max": 1.025, "unit": "SG", "step": 0.001, "name": "Salinidad"},
-            "temperature": {"min": 24.0, "max": 26.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 8.0, "max": 8.3, "unit": "pH", "step": 0.01, "name": "pH"},
+            "salinity": {"min": 1.020, "max": 1.025, "ok_min": 1.018, "ok_max": 1.026, "unit": "SG", "step": 0.001, "name": "Salinidad"},
+            "temperature": {"min": 24.0, "max": 26.0, "ok_min": 23.0, "ok_max": 27.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 8.0, "max": 8.3, "ok_min": 7.8, "ok_max": 8.4, "unit": "pH", "step": 0.01, "name": "pH"},
             "ammonia": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "nitrate": {"min": 0.0, "max": 30.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
-            "kh": {"min": 7.0, "max": 11.0, "unit": "dKH", "step": 0.1, "name": "Alcalinidad (KH)"},
-            "phosphate": {"min": 0.0, "max": 0.25, "unit": "ppm", "step": 0.01, "alert_on_zero": False, "name": "Fosfato (PO4)"}
+            "nitrate": {"min": 0.0, "max": 30.0, "ok_min": 0.0, "ok_max": 40.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
+            "kh": {"min": 7.0, "max": 11.0, "ok_min": 6.5, "ok_max": 12.0, "unit": "dKH", "step": 0.1, "name": "Alcalinidad (KH)"},
+            "phosphate": {"min": 0.0, "max": 0.25, "ok_min": 0.0, "ok_max": 0.5, "unit": "ppm", "step": 0.01, "alert_on_zero": False, "name": "Fosfato (PO4)"}
         },
         "trace_elements": {}
     },
@@ -102,16 +104,16 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": False
         },
         "targets": {
-            "salinity": {"min": 1.023, "max": 1.025, "unit": "SG", "step": 0.001, "name": "Salinidad"},
-            "temperature": {"min": 24.0, "max": 26.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 8.0, "max": 8.3, "unit": "pH", "step": 0.01, "name": "pH"},
+            "salinity": {"min": 1.023, "max": 1.025, "ok_min": 1.022, "ok_max": 1.026, "unit": "SG", "step": 0.001, "name": "Salinidad"},
+            "temperature": {"min": 24.0, "max": 26.0, "ok_min": 23.0, "ok_max": 27.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 8.0, "max": 8.3, "ok_min": 7.8, "ok_max": 8.4, "unit": "pH", "step": 0.01, "name": "pH"},
             "ammonia": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "kh": {"min": 7.5, "max": 9.5, "unit": "dKH", "step": 0.1, "max_daily_delta": 1.0, "name": "Alcalinidad (KH)"},
-            "calcium": {"min": 380.0, "max": 420.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
-            "magnesium": {"min": 1250.0, "max": 1350.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
-            "nitrate": {"min": 5.0, "max": 15.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
-            "phosphate": {"min": 0.05, "max": 0.15, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "name": "Fosfato (PO4)"}
+            "kh": {"min": 7.5, "max": 9.5, "ok_min": 7.0, "ok_max": 11.0, "unit": "dKH", "step": 0.1, "max_daily_delta": 1.0, "name": "Alcalinidad (KH)"},
+            "calcium": {"min": 380.0, "max": 420.0, "ok_min": 360.0, "ok_max": 450.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
+            "magnesium": {"min": 1250.0, "max": 1350.0, "ok_min": 1200.0, "ok_max": 1400.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
+            "nitrate": {"min": 5.0, "max": 15.0, "ok_min": 2.0, "ok_max": 25.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
+            "phosphate": {"min": 0.05, "max": 0.15, "ok_min": 0.02, "ok_max": 0.25, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "name": "Fosfato (PO4)"}
         },
         "trace_elements": {}
     },
@@ -154,16 +156,16 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": True
         },
         "targets": {
-            "salinity": {"min": 1.025, "max": 1.026, "unit": "SG", "step": 0.001, "name": "Salinidad"},
-            "temperature": {"min": 24.5, "max": 25.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 8.1, "max": 8.3, "unit": "pH", "step": 0.01, "name": "pH"},
+            "salinity": {"min": 1.025, "max": 1.026, "ok_min": 1.023, "ok_max": 1.027, "unit": "SG", "step": 0.001, "name": "Salinidad"},
+            "temperature": {"min": 24.5, "max": 25.5, "ok_min": 23.5, "ok_max": 27.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 8.1, "max": 8.3, "ok_min": 7.9, "ok_max": 8.4, "unit": "pH", "step": 0.01, "name": "pH"},
             "ammonia": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "kh": {"min": 8.0, "max": 9.0, "unit": "dKH", "step": 0.1, "max_daily_delta": 0.6, "warn_daily_delta": 0.6, "name": "Alcalinidad (KH)"},
-            "calcium": {"min": 400.0, "max": 440.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
-            "magnesium": {"min": 1300.0, "max": 1350.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
-            "nitrate": {"min": 5.0, "max": 10.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
-            "phosphate": {"min": 0.03, "max": 0.08, "ideal": 0.05, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
+            "kh": {"min": 8.0, "max": 9.0, "ok_min": 7.0, "ok_max": 10.0, "unit": "dKH", "step": 0.1, "max_daily_delta": 0.6, "warn_daily_delta": 0.6, "name": "Alcalinidad (KH)"},
+            "calcium": {"min": 400.0, "max": 440.0, "ok_min": 380.0, "ok_max": 470.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
+            "magnesium": {"min": 1300.0, "max": 1350.0, "ok_min": 1250.0, "ok_max": 1450.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
+            "nitrate": {"min": 5.0, "max": 10.0, "ok_min": 2.0, "ok_max": 20.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
+            "phosphate": {"min": 0.03, "max": 0.08, "ideal": 0.05, "ok_min": 0.02, "ok_max": 0.12, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
         },
         "trace_elements": {
             "k": {"min": 380.0, "max": 410.0, "unit": "ppm", "step": 1.0, "name": "Potasio (K)"},
@@ -210,16 +212,16 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": True
         },
         "targets": {
-            "salinity": {"min": 1.025, "max": 1.026, "unit": "SG", "step": 0.001, "name": "Salinidad"},
-            "temperature": {"min": 24.5, "max": 25.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 8.1, "max": 8.3, "unit": "pH", "step": 0.01, "name": "pH"},
+            "salinity": {"min": 1.025, "max": 1.026, "ok_min": 1.023, "ok_max": 1.027, "unit": "SG", "step": 0.001, "name": "Salinidad"},
+            "temperature": {"min": 24.5, "max": 25.5, "ok_min": 23.5, "ok_max": 27.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 8.1, "max": 8.3, "ok_min": 7.9, "ok_max": 8.4, "unit": "pH", "step": 0.01, "name": "pH"},
             "ammonia": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "kh": {"min": 8.0, "max": 8.5, "unit": "dKH", "step": 0.1, "warn_daily_delta": 0.4, "critical_daily_delta": 0.5, "name": "Alcalinidad (KH)"},
-            "calcium": {"min": 420.0, "max": 440.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
-            "magnesium": {"min": 1300.0, "max": 1350.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
-            "nitrate": {"min": 3.0, "max": 8.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
-            "phosphate": {"min": 0.03, "max": 0.06, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
+            "kh": {"min": 8.0, "max": 8.5, "ok_min": 7.0, "ok_max": 10.0, "unit": "dKH", "step": 0.1, "warn_daily_delta": 0.4, "critical_daily_delta": 0.5, "name": "Alcalinidad (KH)"},
+            "calcium": {"min": 420.0, "max": 440.0, "ok_min": 380.0, "ok_max": 470.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
+            "magnesium": {"min": 1300.0, "max": 1350.0, "ok_min": 1250.0, "ok_max": 1450.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
+            "nitrate": {"min": 3.0, "max": 8.0, "ok_min": 1.0, "ok_max": 15.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
+            "phosphate": {"min": 0.03, "max": 0.06, "ok_min": 0.01, "ok_max": 0.1, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
         },
         "trace_elements": {
             "k": {"min": 390.0, "max": 410.0, "unit": "ppm", "step": 1.0, "name": "Potasio (K)"},
@@ -270,16 +272,16 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": False
         },
         "targets": {
-            "salinity": {"min": 1.025, "max": 1.026, "unit": "SG", "step": 0.001, "name": "Salinidad"},
-            "temperature": {"min": 24.5, "max": 25.5, "max_24h_delta": 0.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 8.2, "max": 8.3, "unit": "pH", "step": 0.01, "name": "pH"},
+            "salinity": {"min": 1.025, "max": 1.026, "ok_min": 1.024, "ok_max": 1.027, "unit": "SG", "step": 0.001, "name": "Salinidad"},
+            "temperature": {"min": 24.5, "max": 25.5, "max_24h_delta": 0.5, "ok_min": 24.0, "ok_max": 26.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 8.1, "max": 8.3, "ok_min": 7.9, "ok_max": 8.4, "unit": "pH", "step": 0.01, "name": "pH"},
             "ammonia": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.0, "safe_max": 0.0, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "kh": {"min": 7.5, "max": 8.5, "unit": "dKH", "step": 0.1, "warn_daily_delta": 0.3, "critical_daily_delta": 0.5, "name": "Alcalinidad (KH)"},
-            "calcium": {"min": 420.0, "max": 450.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
-            "magnesium": {"min": 1300.0, "max": 1400.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
-            "nitrate": {"min": 1.0, "max": 5.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
-            "phosphate": {"min": 0.01, "max": 0.04, "ideal": 0.025, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
+            "kh": {"min": 7.5, "max": 8.5, "ok_min": 7.0, "ok_max": 9.5, "unit": "dKH", "step": 0.1, "warn_daily_delta": 0.3, "critical_daily_delta": 0.5, "name": "Alcalinidad (KH)"},
+            "calcium": {"min": 420.0, "max": 450.0, "ok_min": 390.0, "ok_max": 470.0, "unit": "ppm", "step": 1.0, "name": "Calcio (Ca)"},
+            "magnesium": {"min": 1300.0, "max": 1400.0, "ok_min": 1250.0, "ok_max": 1450.0, "unit": "ppm", "step": 1.0, "name": "Magnesio (Mg)"},
+            "nitrate": {"min": 1.0, "max": 5.0, "ok_min": 0.5, "ok_max": 10.0, "unit": "ppm", "step": 0.1, "alert_on_zero": True, "name": "Nitrato (NO3)"},
+            "phosphate": {"min": 0.01, "max": 0.04, "ideal": 0.025, "ok_min": 0.005, "ok_max": 0.08, "unit": "ppm", "step": 0.001, "alert_on_zero": True, "recommend_photometer": True, "name": "Fosfato (PO4)"}
         },
         "trace_elements": {
             "k": {"min": 390.0, "max": 410.0, "unit": "ppm", "step": 1.0, "name": "Potasio (K)"},
@@ -322,12 +324,12 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": False
         },
         "targets": {
-            "temperature": {"min": 23.0, "max": 27.0, "target": 25.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 6.5, "max": 7.8, "target": 7.2, "unit": "pH", "step": 0.01, "name": "pH"},
-            "ammonia": {"min": 0.0, "max": 0.02, "safe_max": 0.02, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
+            "temperature": {"min": 23.0, "max": 27.0, "target": 25.0, "ok_min": 22.0, "ok_max": 28.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 6.5, "max": 7.8, "target": 7.2, "ok_min": 6.0, "ok_max": 8.0, "unit": "pH", "step": 0.01, "name": "pH"},
+            "ammonia": {"min": 0.0, "max": 0.02, "safe_max": 0.02, "basis": "free_nh3", "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.05, "safe_max": 0.05, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "nitrate": {"min": 0.0, "max": 30.0, "target": 10.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
-            "gh_dgh": {"min": 4.0, "max": 10.0, "target": 6.0, "unit": "dGH", "step": 0.5, "name": "Dureza General (GH)"}
+            "nitrate": {"min": 0.0, "max": 30.0, "target": 10.0, "ok_min": 0.0, "ok_max": 40.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
+            "gh_dgh": {"min": 4.0, "max": 10.0, "target": 6.0, "ok_min": 3.0, "ok_max": 12.0, "unit": "dGH", "step": 0.5, "name": "Dureza General (GH)"}
         },
         "trace_elements": {}
     },
@@ -365,14 +367,14 @@ MARINE_PROFILES: Dict[str, Dict[str, Any]] = {
             "flow_tissue_warning": False
         },
         "targets": {
-            "temperature": {"min": 22.0, "max": 26.5, "target": 24.5, "unit": "°C", "step": 0.1, "name": "Temperatura"},
-            "ph": {"min": 6.0, "max": 7.2, "target": 6.6, "unit": "pH", "step": 0.01, "name": "pH"},
-            "ammonia": {"min": 0.0, "max": 0.02, "safe_max": 0.02, "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
+            "temperature": {"min": 22.0, "max": 26.5, "target": 24.5, "ok_min": 21.0, "ok_max": 28.0, "unit": "°C", "step": 0.1, "name": "Temperatura"},
+            "ph": {"min": 6.0, "max": 7.2, "target": 6.6, "ok_min": 5.8, "ok_max": 7.6, "unit": "pH", "step": 0.01, "name": "pH"},
+            "ammonia": {"min": 0.0, "max": 0.02, "safe_max": 0.02, "basis": "free_nh3", "unit": "ppm", "step": 0.01, "name": "Amoníaco (NH3)"},
             "nitrite": {"min": 0.0, "max": 0.05, "safe_max": 0.05, "unit": "ppm", "step": 0.01, "name": "Nitrito (NO2)"},
-            "nitrate": {"min": 5.0, "max": 25.0, "target": 15.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
-            "phosphate": {"min": 0.5, "max": 2.5, "target": 1.2, "unit": "ppm", "step": 0.01, "alert_on_zero": False, "name": "Fosfato (PO4)"},
-            "kh": {"min": 3.0, "max": 8.0, "target": 5.0, "unit": "dKH", "step": 0.1, "name": "Alcalinidad (KH)"},
-            "gh_dgh": {"min": 4.0, "max": 9.0, "target": 6.0, "unit": "dGH", "step": 0.5, "name": "Dureza General (GH)"}
+            "nitrate": {"min": 5.0, "max": 25.0, "target": 15.0, "ok_min": 2.0, "ok_max": 35.0, "unit": "ppm", "step": 0.5, "alert_on_zero": False, "name": "Nitrato (NO3)"},
+            "phosphate": {"min": 0.5, "max": 2.5, "target": 1.2, "ok_min": 0.2, "ok_max": 3.0, "unit": "ppm", "step": 0.01, "alert_on_zero": False, "name": "Fosfato (PO4)"},
+            "kh": {"min": 3.0, "max": 8.0, "target": 5.0, "ok_min": 2.0, "ok_max": 10.0, "unit": "dKH", "step": 0.1, "name": "Alcalinidad (KH)"},
+            "gh_dgh": {"min": 4.0, "max": 9.0, "target": 6.0, "ok_min": 3.0, "ok_max": 12.0, "unit": "dGH", "step": 0.5, "name": "Dureza General (GH)"}
         },
         "trace_elements": {}
     }
@@ -391,6 +393,15 @@ FLOW_PROFILE_LABELS = {
     "moderate_indirect": "Moderado e Indirecto",
     "high_turbulent": "Alto, Turbulento y Variable"
 }
+
+
+def alert_bounds(t_spec: Dict[str, Any]) -> Tuple[Optional[float], Optional[float]]:
+    """Límites para alertar: el rango aceptable si el perfil lo define; si no, el ideal.
+    Entre el ideal y el aceptable el valor no es un riesgo inmediato: se muestra como 'aceptable'
+    en la matriz, pero no genera alertas ni sugerencias de corrección."""
+    lo = t_spec.get("ok_min", t_spec.get("min"))
+    hi = t_spec.get("ok_max", t_spec.get("max"))
+    return lo, hi
 
 
 def get_marine_profile(profile_key: Optional[str]) -> Dict[str, Any]:
@@ -684,12 +695,27 @@ def evaluate_marine_alerts(
                 kit_name = current_data.get("kit")
                 is_cam = bool(current_data.get("is_camera_scan", False))
                 u_int = calculate_measurement_uncertainty(p_key, f_val, kit=kit_name, is_camera_scan=is_cam)
+                if p_key == "ammonia" and t_spec.get("basis") == "free_nh3" and f_val > 0:
+                    # En agua dulce el límite es de NH3 libre: se evalúa la parte tóxica del total medido
+                    free = free_ammonia(
+                        f_val,
+                        _get_field(current_data, "ph"),
+                        _get_field(current_data, "temperature", "temperatura"),
+                        marine=False,
+                    )
+                    if free is not None:
+                        u_int = calculate_measurement_uncertainty(p_key, free, kit=kit_name, is_camera_scan=is_cam)
+                        u_int.error = u_int.error * (free / f_val)
+                        u_int.min_val = max(0.0, free - u_int.error)
+                        u_int.max_val = free + u_int.error
+                        u_int.value = free
+                        u_int.display_value = f"{free:.3f} (NH3 libre)"
 
                 eval_res = evaluate_parameter_with_interval(
                     param=p_key,
                     interval=u_int,
-                    safe_min=t_spec.get("min"),
-                    safe_max=t_spec.get("max"),
+                    safe_min=alert_bounds(t_spec)[0],
+                    safe_max=alert_bounds(t_spec)[1],
                     profile_name=profile_data["name"]
                 )
 

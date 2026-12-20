@@ -16,6 +16,7 @@ from backend.models import (
     salinity_to_sg,
 )
 from backend.marine_profiles import (
+    alert_bounds,
     get_marine_profile,
     evaluate_marine_alerts,
     DOSING_METHOD_LABELS,
@@ -578,8 +579,7 @@ def analizar_parametros_estructurado(
     for p_k, p_val in raw_params.items():
         if p_val is not None and p_k in targets and p_k in intervals_dict:
             t_spec = targets[p_k]
-            t_min = t_spec.get("min")
-            t_max = t_spec.get("max")
+            t_min, t_max = alert_bounds(t_spec)  # alerta solo fuera del rango aceptable
             eval_res = evaluate_parameter_with_interval(
                 param=p_k,
                 interval=intervals_dict[p_k],
