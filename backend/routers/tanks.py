@@ -84,7 +84,7 @@ def create_user_tank(
         if tank_count >= 1:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="El plan Free permite gestionar 1 acuario. Haz upgrade a Premium para tanques ilimitados."
+                detail="Durante la fase de prueba cada cuenta puede registrar 1 acuario."
             )
 
     new_tank = Tank(

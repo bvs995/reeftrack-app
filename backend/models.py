@@ -408,6 +408,21 @@ class TankInhabitant(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
 
 
+class UserConsent(Base):
+    """
+    Constancia de que el usuario aceptó un aviso concreto (p. ej. el de la calculadora de dosis).
+    Solo se agregan filas: nunca se editan. Se guarda la versión y el hash del texto aceptado.
+    """
+    __tablename__ = "user_consents"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(40), nullable=False)
+    version = Column(String(20), nullable=False)
+    text_sha256 = Column(String(64), nullable=False)
+    accepted_at = Column(DateTime(timezone=True), default=utc_now, server_default=func.now(), nullable=False)
+
+
 class RateLimitRecord(Base):
     """
     Registro persistente de intentos para rate limiting (P1.7).

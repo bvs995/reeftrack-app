@@ -714,6 +714,26 @@ export async function cancelCycling(tankId) {
   return jsonOrThrow(res, 'Error al desactivar el modo ciclado');
 }
 
+export async function fetchConsumption(tankId, body) {
+  const res = await authFetch(`/tanks/${tankId}/consumption`, jsonBody('POST', body));
+  return jsonOrThrow(res, 'Error al calcular el consumo');
+}
+
+export async function fetchDosingConsent() {
+  const res = await authFetch('/dosing/consent');
+  return jsonOrThrow(res, 'Error al obtener el aviso de la calculadora');
+}
+
+export async function acceptDosingConsent(version) {
+  const res = await authFetch('/dosing/consent', jsonBody('POST', { version }));
+  return jsonOrThrow(res, 'Error al registrar la aceptación');
+}
+
+export async function fetchPublicDosingProducts() {
+  const res = await authFetch('/dosing/products');
+  return jsonOrThrow(res, 'Error al obtener los productos');
+}
+
 // ----------------- MANTENIMIENTO MECÁNICO Y EQUIPO -----------------
 
 export async function fetchMaintenanceTasks(tankId, includeDisabled = true) {

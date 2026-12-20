@@ -23,6 +23,9 @@ from backend.models import (
     PushSubscription,
     SensorDevice,
     SensorReading,
+    TankEvent,
+    TankInhabitant,
+    UserConsent,
     DiagnosticAudit,
     DiagnosticFeedback,
     UserRegister,
@@ -654,6 +657,9 @@ def export_user_data(
     push_subs = db.query(PushSubscription).filter(PushSubscription.user_id == current_user.id).all()
     sensor_devices = db.query(SensorDevice).filter(SensorDevice.user_id == current_user.id).all()
     sensor_readings = db.query(SensorReading).filter(SensorReading.user_id == current_user.id).order_by(SensorReading.recorded_at.asc()).all()
+    tank_events = db.query(TankEvent).filter(TankEvent.user_id == current_user.id).order_by(TankEvent.occurred_at.asc()).all()
+    inhabitants = db.query(TankInhabitant).filter(TankInhabitant.user_id == current_user.id).all()
+    consents = db.query(UserConsent).filter(UserConsent.user_id == current_user.id).order_by(UserConsent.accepted_at.asc()).all()
 
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -741,7 +747,30 @@ def export_user_data(
                 "level_cm": r.level_cm,
             }
             for r in sensor_readings
-        ]
+        ],
+        "tank_events": [
+            {
+                "id": e.id, "tank_id": e.tank_id, "category": e.category, "title": e.title, "notes": e.notes,
+                "occurred_at": e.occurred_at.isoformat() if e.occurred_at else None,
+            }
+            for e in tank_events
+        ],
+        "tank_inhabitants": [
+            {
+                "id": i.id, "tank_id": i.tank_id, "kind": i.kind, "name": i.name, "quantity": i.quantity,
+                "added_at": i.added_at.isoformat() if i.added_at else None,
+                "removed_at": i.removed_at.isoformat() if i.removed_at else None,
+                "removed_reason": i.removed_reason, "notes": i.notes,
+            }
+            for i in inhabitants
+        ],
+        "consents": [
+            {
+                "kind": c.kind, "version": c.version, "text_sha256": c.text_sha256,
+                "accepted_at": c.accepted_at.isoformat() if c.accepted_at else None,
+            }
+            for c in consents
+        ],
     }
 
 
@@ -796,6 +825,9 @@ def delete_user_account(
     db.query(PushSubscription).filter(PushSubscription.user_id == user_id).delete()
     db.query(SensorReading).filter(SensorReading.user_id == user_id).delete()
     db.query(SensorDevice).filter(SensorDevice.user_id == user_id).delete()
+    db.query(TankEvent).filter(TankEvent.user_id == user_id).delete()
+    db.query(TankInhabitant).filter(TankInhabitant.user_id == user_id).delete()
+    db.query(UserConsent).filter(UserConsent.user_id == user_id).delete()
     db.query(RefreshToken).filter(RefreshToken.user_id == user_id).delete()
     db.query(PasswordResetToken).filter(PasswordResetToken.user_id == user_id).delete()
     db.query(UserDailyQuota).filter(UserDailyQuota.user_id == user_id).delete()
