@@ -24,6 +24,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator, ConfigD
 
 logger = logging.getLogger("aquapulse.ai_validator")
 
+from backend.uncertainty import normalize_param_key, param_name_es, param_title_es
+
 # Catálogo cerrado y taxativo de acciones permitidas por seguridad
 ALLOWED_ACTIONS: Set[str] = {
     "retest_parameter",
@@ -82,7 +84,7 @@ class AIDiagnosisOutput(BaseModel):
     needs_retest: bool = Field(default=False, description="Indica si se requiere retest en 1–2 h o por duda / desactualización.")
     summary: str = Field(description="Resumen técnico y explicativo sin prescripción de dosis ni alucinaciones.")
     disclaimer: str = Field(
-        default="Orientativo, generado por IA y puede contener errores. Verifica con un retest.",
+        default="Orientativo, generado por IA y puede contener errores. Verifícalo repitiendo la prueba.",
         description="Aviso fijo legal obligatorio puesto por el backend."
     )
 
@@ -112,6 +114,45 @@ class AIDiagnosisOutput(BaseModel):
         return []
 
     @model_validator(mode="after")
+    def merge_duplicate_findings(self) -> "AIDiagnosisOutput":
+        """Un solo hallazgo por parámetro. Varias reglas (o la IA y las reglas) pueden evaluar el
+        mismo parámetro: se conserva el más grave/seguro y se agrega solo la información distinta."""
+        rank = {"safe": 0, "ok": 0, "watch": 1, "probable": 1, "warning": 2, "confirmed": 2, "critical": 3}
+        merged: Dict[str, DiagnosticFinding] = {}
+        extras: Dict[str, List[str]] = {}
+        order: List[str] = []
+        for f in self.findings:
+            key = normalize_param_key(f.parameter)
+            obs = (f.observation or "").strip()
+            if key not in merged:
+                merged[key] = f.model_copy()
+                extras[key] = []
+                order.append(key)
+                continue
+            cur = merged[key]
+            better = (rank.get(str(f.status).lower(), 0), f.confidence) > (rank.get(str(cur.status).lower(), 0), cur.confidence)
+            if better:
+                if cur.observation.strip() and cur.observation.strip() != obs:
+                    extras[key].append(cur.observation.strip())
+                merged[key] = f.model_copy()
+            elif obs and obs != cur.observation.strip():
+                extras[key].append(obs)
+        out: List[DiagnosticFinding] = []
+        for key in order:
+            f = merged[key]
+            seen = {f.observation.strip()}
+            add = []
+            for e in extras[key]:
+                if e not in seen:
+                    seen.add(e)
+                    add.append(e)
+            if add:
+                f.observation = f.observation.strip() + " Además: " + " ".join(add)
+            out.append(f)
+        self.findings = out
+        return self
+
+    @model_validator(mode="after")
     def populate_compatibility_fields(self) -> "AIDiagnosisOutput":
         if not self.diagnostico_general:
             self.diagnostico_general = self.summary
@@ -127,11 +168,14 @@ class AIDiagnosisOutput(BaseModel):
 
         if not self.alerta_predictiva:
             if self.severity in ["critical", "warning"]:
-                affected = [f.parameter for f in self.findings if f.status in ["confirmed", "warning", "critical"]]
-                params_str = f" ({', '.join(affected)})" if affected else ""
-                self.alerta_predictiva = f"Alerta {self.severity.upper()}: Se requiere atención a los parámetros comprometidos{params_str}."
+                affected = [param_name_es(f.parameter) for f in self.findings if f.status in ["confirmed", "warning", "critical"]]
+                nivel = "Alerta crítica" if self.severity == "critical" else "Advertencia"
+                if affected:
+                    self.alerta_predictiva = f"{nivel}: requiere atención en {', '.join(dict.fromkeys(affected))}."
+                else:
+                    self.alerta_predictiva = f"{nivel}: hay parámetros que requieren atención."
             elif self.severity == "watch":
-                self.alerta_predictiva = "Atención preventiva (Watch): Parámetro en margen de incertidumbre de medición. Retest en 1–2 h."
+                self.alerta_predictiva = "En observación: hay lecturas dentro del margen de error del kit. Repite la prueba en 1–2 h antes de corregir."
             else:
                 self.alerta_predictiva = "Condiciones estables en las próximas 48 horas bajo la rutina actual."
 
@@ -514,18 +558,18 @@ def generate_rules_deterministic_diagnosis(
     # Resumen técnico seguro
     if final_severity == "critical":
         summary = (
-            f"Diagnóstico determinístico de seguridad para '{aquarium_name}': Alerta crítica activa "
-            "evaluada mediante intervalos metrológicos. Se recomienda suspender dosificaciones y realizar retest confirmatorio."
+            f"Diagnóstico por reglas para '{aquarium_name}': Alerta crítica activa "
+            "confirmada con el margen de error de cada prueba. Pausa la dosificación relacionada y repite la prueba para confirmar antes de hacer cambios grandes."
         )
     elif final_severity == "warning":
         summary = (
-            f"Diagnóstico determinístico de seguridad para '{aquarium_name}': Se detectaron desviaciones moderadas "
+            f"Diagnóstico por reglas para '{aquarium_name}': Se detectaron desviaciones moderadas "
             "fuera del intervalo seguro. Supervisar parámetros y estabilizar rutinas."
         )
     elif final_severity == "watch":
         summary = (
-            f"Diagnóstico determinístico de seguridad para '{aquarium_name}': Lecturas en zona de incertidumbre de kit de medición. "
-            "No actuar de inmediato: retest recomendado en 1–2 h para verificar antes de intervenir."
+            f"Diagnóstico por reglas para '{aquarium_name}': Lecturas en zona de incertidumbre de kit de medición. "
+            "No actúes de inmediato: repite la prueba en 1–2 h para verificar antes de intervenir."
         )
     else:
         summary = f"Parámetros estables dentro de los intervalos tolerados para el biotipo '{biotope}'."

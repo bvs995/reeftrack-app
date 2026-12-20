@@ -52,7 +52,7 @@ class TestUIPWAPhase5(unittest.TestCase):
 
     def test_01_backend_fixed_disclaimer(self):
         """Verifica que el modelo AIDiagnosisOutput y la respuesta contengan el aviso fijo del backend."""
-        expected_disclaimer = "Orientativo, generado por IA y puede contener errores. Verifica con un retest."
+        expected_disclaimer = "Orientativo, generado por IA y puede contener errores. Verifícalo repitiendo la prueba."
         
         # 1. Verificación directa en el modelo Pydantic
         output = AIDiagnosisOutput(

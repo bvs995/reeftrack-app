@@ -761,6 +761,8 @@ def analizar_parametros_estructurado(
         4. NUNCA prescribas dosis, cantidades ni gramos/ml de productos.
         5. Cita únicamente los números reales contenidos en las mediciones y sus intervalos. No inventes números.
         6. Responde solo con el JSON del esquema AIDiagnosisOutput.
+        7. Escribe 'summary' y cada 'observation' en español claro, sin palabras en inglés (di "repetir la prueba", no "retest"). En 'parameter' usa la clave técnica (kh, calcium, nitrate, salinity...).
+        8. Un solo hallazgo por parámetro: si tienes más información sobre el mismo parámetro, agrégala a esa misma 'observation'.
         """
 
         pass1_output: Optional[AIDiagnosisOutput] = None
