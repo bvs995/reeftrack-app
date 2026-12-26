@@ -11,7 +11,8 @@ from backend.models import (
     User,
     Tank,
     Measurement,
-    MaintenanceTask
+    MaintenanceTask,
+    is_allowed_push_endpoint,
 )
 from backend.maintenance_service import calculate_task_status
 from backend.marine_profiles import evaluate_marine_alerts, get_marine_profile
@@ -80,6 +81,9 @@ def send_push_to_user(
     subs_to_delete = []
 
     for sub in subscriptions:
+        if not is_allowed_push_endpoint(sub.endpoint):
+            logger.warning(f"Suscripción push id={sub.id} con destino no permitido: se omite.")
+            continue
         try:
             sub_info = {
                 "endpoint": sub.endpoint,

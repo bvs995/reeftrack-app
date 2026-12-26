@@ -662,6 +662,13 @@ const UI_EN = {
   "Mantén tu rutina sin cambios y vuelve a medir mañana a la misma hora. Observa a peces y corales: apetito, pólipos abiertos, color y respiración. Si notas estrés o la lectura empeora, vuelve a analizar.": "Keep your routine unchanged and measure again tomorrow at the same time. Watch fish and corals: appetite, open polyps, color and breathing. If you see stress or the reading gets worse, analyze again.",
   "Consultar a un especialista": "Ask a specialist",
   "Si hay animales con signos de estrés o la situación no mejora después de confirmar la lectura, pide opinión en una tienda especializada o a un acuarista con experiencia antes de hacer cambios grandes.": "If animals show signs of stress or things don’t improve after confirming the reading, ask a specialist store or an experienced aquarist before making big changes.",
+  "No se pudo cargar la verificación. Revisa tu conexión.": "Couldn’t load the verification. Check your connection.",
+  "Reintentar": "Try again",
+  "Demasiados intentos fallidos. El acceso a esta cuenta está bloqueado por {min} min. También puedes restablecer tu contraseña.": "Too many failed attempts. Access to this account is locked for {min} min. You can also reset your password.",
+  "Confirma que no eres un robot para continuar.": "Confirm you’re not a robot to continue.",
+  "Credenciales inválidas. Verifica tu correo y contraseña.": "Invalid credentials. Check your email and password.",
+  "Escribe un correo electrónico válido.": "Enter a valid email address.",
+  "La contraseña no puede pasar de 72 caracteres (los acentos y emojis cuentan más de uno).": "The password can’t be longer than 72 characters (accents and emojis count as more than one).",
 };
 
 export default UI_EN;

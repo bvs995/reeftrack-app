@@ -103,7 +103,7 @@ class TestEmailVerificationTokensFlow:
             assert data["user"]["is_active"] is True
 
             # Verificar cookie HttpOnly de refresh token
-            assert "aquapulse_refresh_token" in verify_res.cookies
+            assert "refresh_token" in verify_res.cookies
 
             # Usar el access_token devuelto inmediatamente para operar sin relogin
             auth_headers = {"Authorization": f"Bearer {data['access_token']}"}

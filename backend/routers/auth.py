@@ -56,8 +56,14 @@ from backend.auth import (
     send_email_verification,
     get_current_user,
     REFRESH_TOKEN_EXPIRE_DAYS,
+    DUMMY_PASSWORD_HASH,
 )
-from backend.rate_limits import check_auth_rate_limit
+from backend.rate_limits import (
+    AuthLimitError,
+    begin_login_attempt,
+    check_auth_rate_limit,
+    clear_login_failures,
+)
 
 logger = logging.getLogger("aquapulse.routers.auth")
 is_production = os.getenv("ENVIRONMENT", "development") == "production"
@@ -78,7 +84,7 @@ def register_user(
     db: Session = Depends(get_db)
 ):
     """Crea una nueva cuenta de usuario, inicializa su primer acuario y emite token JWT con refresh token en cookie."""
-    check_auth_rate_limit(request, email=payload.email)
+    check_auth_rate_limit(request, email=payload.email, captcha_token=payload.captcha_token)
     normalized_email = payload.email.strip().lower()
 
     existing_user = db.query(User).filter(User.email == normalized_email).first()
@@ -168,16 +174,19 @@ def login_user(
     db: Session = Depends(get_db)
 ):
     """Valida credenciales y emite token JWT con refresh token en cookie HttpOnly. Evita enumeración de usuarios."""
-    check_auth_rate_limit(request, email=payload.email)
+    attempt = begin_login_attempt(request, payload.email, payload.captcha_token)
     normalized_email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
 
-    if not user or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas. Verifica tu correo y contraseña.",
+    password_ok = verify_password(payload.password, user.hashed_password if user else DUMMY_PASSWORD_HASH)
+    if not user or not password_ok:
+        raise AuthLimitError(
+            status.HTTP_401_UNAUTHORIZED,
+            "Credenciales inválidas. Verifica tu correo y contraseña.",
+            attempt.fail(),
             headers={"WWW-Authenticate": "Bearer"}
         )
+    attempt.succeed()
 
     if not user.is_active:
         if not user.email_verified and os.getenv("REQUIRE_EMAIL_VERIFICATION", "false").lower() in ("true", "1", "yes"):
@@ -374,7 +383,7 @@ def forgot_password(
     Por seguridad (OWASP), siempre responde de manera neutral para evitar enumeración de correos.
     El token es de un solo uso y se envía por proveedor transaccional SMTP sin exponerlo en logs.
     """
-    check_auth_rate_limit(request, email=payload.email)
+    check_auth_rate_limit(request, email=payload.email, captcha_token=payload.captcha_token)
     normalized_email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
 
@@ -477,8 +486,15 @@ def reset_password(
 
     user.hashed_password = hash_password(payload.new_password)
     user.token_version = (user.token_version or 1) + 1
-    reset_record.used_at = now
+    # Anular también los demás enlaces pendientes y cerrar todas las sesiones. token_version solo
+    # invalida los tokens de acceso: sin borrar los de refresco, quien hubiera robado la cuenta
+    # seguiría dentro después de cambiar la contraseña.
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None)
+    ).update({"used_at": now}, synchronize_session=False)
+    db.query(RefreshToken).filter(RefreshToken.user_id == user_id).delete(synchronize_session=False)
     db.commit()
+    clear_login_failures(user.email)
 
     logger.info("Contraseña actualizada y sesiones anteriores revocadas para usuario.")
 
@@ -556,7 +572,7 @@ def verify_email(
     db.commit()
 
     response.set_cookie(
-        key="aquapulse_refresh_token",
+        key="refresh_token",
         value=raw_rt,
         httponly=True,
         secure=is_production,
@@ -780,6 +796,7 @@ def export_user_data(
 )
 def delete_user_account(
     payload: AccountDeleteRequest,
+    request: Request,
     response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -790,6 +807,7 @@ def delete_user_account(
     elimina inmediatamente en cascada estricta el usuario y absolutamente todos sus registros asociados,
     incluyendo diagnósticos, auditorías, feedback y notificaciones push.
     """
+    check_auth_rate_limit(request, email=current_user.email)
     # 403 y no 401: la sesión es válida y solo falló la confirmación. El frontend trata
     # cualquier 401 como sesión vencida y cerraría la sesión por un error de tecleo.
     if not payload.password or not verify_password(payload.password, current_user.hashed_password):

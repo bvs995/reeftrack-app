@@ -369,7 +369,8 @@ def scan_measurement_photo(
             detail=str(ve)
         )
     except Exception as e:
+        logger.exception("Error al analizar la imagen: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Error al analizar la imagen: {str(e)}"
+            detail="No se pudo analizar la imagen. Inténtalo de nuevo o escribe el valor a mano."
         )

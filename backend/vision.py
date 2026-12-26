@@ -159,7 +159,7 @@ def validate_and_sanitize_image(image_data: str) -> Tuple[bytes, str]:
 
     # 3. Decodificación, purga de EXIF/GPS y re-codificación con Pillow
     try:
-        with Image.open(io.BytesIO(raw_bytes)) as pil_img:
+        with Image.open(io.BytesIO(raw_bytes), formats=["JPEG", "PNG", "WEBP"]) as pil_img:
             # Validar integridad estructural de los píxeles
             pil_img.load()
 

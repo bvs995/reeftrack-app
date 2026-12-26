@@ -56,6 +56,7 @@ from backend.rate_limits import (
     scan_quota_manager,
     UserScanQuotaManager,
     check_auth_rate_limit,
+    AuthLimitError,
 )
 from backend.routers.tanks import update_aquarium
 
@@ -149,6 +150,11 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         },
         headers={"X-Request-ID": req_id},
     )
+
+
+@app.exception_handler(AuthLimitError)
+async def auth_limit_exception_handler(request: Request, exc: AuthLimitError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, **exc.extra}, headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)

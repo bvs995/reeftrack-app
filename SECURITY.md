@@ -39,7 +39,9 @@ AquaReef implementa un modelo de seguridad por capas en todas las etapas del cic
 * **Refresh Tokens Rotativos**: Almacenados exclusivamente en cookies con directivas de máxima seguridad:
   `HttpOnly; Secure; SameSite=Lax; Path=/api/auth`
   Esto protege las sesiones contra ataques XSS (Cross-Site Scripting) y CSRF.
-* **Rate Limiting**: Protección activa contra ataques de fuerza bruta en `/api/auth/*` mediante limitación temporal de intentos por IP.
+* **Límite de intentos, captcha y bloqueo**: tras 5 contraseñas incorrectas en 15 minutos se pide captcha (Cloudflare Turnstile) y tras 10 la cuenta se bloquea 15 minutos. Sin captcha configurado se bloquea a los 5. Se aplica igual a correos que no existen, y restablecer la contraseña quita el bloqueo.
+* **Cierre de sesiones**: restablecer la contraseña invalida todas las sesiones y los demás enlaces de recuperación pendientes.
+* **Destinos push permitidos**: el servidor solo envía notificaciones a los servicios push de los navegadores (evita SSRF).
 * **Anti-Enumeración**: Mensajes de error genéricos en login y recuperación de contraseña (*"Credenciales incorrectas"*).
 * **Comparación en Tiempo Constante**: Validación de tokens cron (`X-CRON-SECRET`) mediante `secrets.compare_digest` para evitar ataques de temporización (*timing attacks*).
 

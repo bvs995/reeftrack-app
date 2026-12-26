@@ -55,6 +55,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         logger.warning(f"Error verificando contraseña: {e}")
         return False
 
+# Hash de una contraseña que nadie conoce. Se compara contra él cuando el correo no existe, para que
+# la respuesta tarde lo mismo y no revele qué correos tienen cuenta.
+DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """Genera un token JWT firmado de vida corta (15 min) para autenticación de API."""
     to_encode = data.copy()

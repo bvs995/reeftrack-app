@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlsplit
 from enum import Enum
 from datetime import datetime, timezone
 from typing import Optional
@@ -42,10 +43,34 @@ PASSWORD_REQUIREMENTS_ERROR = (
     "un número y un carácter especial (!@#$%^&* etc.)."
 )
 
+# Servicios push de los navegadores. El servidor hace un POST al endpoint que manda el cliente; sin
+# esta lista, una cuenta cualquiera podría hacer que llamara a direcciones internas (SSRF).
+PUSH_HOSTS = ("fcm.googleapis.com", "android.googleapis.com", "jmt17.google.com")
+PUSH_HOST_SUFFIXES = (".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com")
+
+
+def is_allowed_push_endpoint(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    host = (parts.hostname or "").lower()
+    return (
+        parts.scheme == "https"
+        and port in (None, 443)
+        and parts.username is None
+        and "\\" not in url
+        and (host in PUSH_HOSTS or host.endswith(PUSH_HOST_SUFFIXES))
+    )
+
+
 def check_password_complexity(password: str) -> None:
     """Valida los requisitos estrictos de complejidad para contraseñas usando Regex."""
     if len(password) < 8:
         raise ValueError("La contraseña debe tener al menos 8 caracteres.")
+    if len(password.encode("utf-8")) > 72:  # límite de bcrypt
+        raise ValueError("La contraseña no puede pasar de 72 caracteres (los acentos y emojis cuentan más de uno).")
     if not re.search(r"[A-Z]", password):
         raise ValueError("La contraseña debe incluir al menos una letra mayúscula.")
     if not re.search(r"\d", password):
@@ -450,13 +475,17 @@ class UserRegister(BaseModel):
         description="Contraseña estricta: mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial"
     )
     full_name: Optional[str] = Field(None, max_length=100, example="Alex Valadez", description="Nombre del acuarista")
+    captcha_token: Optional[str] = Field(None, max_length=2048, description="Token de Turnstile, si el servidor lo pidió")
 
     model_config = ConfigDict(extra="forbid")
 
     @field_validator("email")
     @classmethod
     def normalize_email(cls, v: str) -> str:
-        return v.strip().lower() if isinstance(v, str) else v
+        v = v.strip().lower()
+        if not re.fullmatch(r"[^\s@<>\"',;:()]+@[^\s@<>\"',;:()]+\.[^\s@<>\"',;:()]{2,}", v):
+            raise ValueError("Escribe un correo electrónico válido.")
+        return v
 
     @field_validator("password")
     @classmethod
@@ -467,6 +496,7 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str = Field(..., max_length=255, example="acuarista@reef.com")
     password: str = Field(..., max_length=128, example="PasswordSeguro123")
+    captcha_token: Optional[str] = Field(None, max_length=2048, description="Token de Turnstile, si el servidor lo pidió")
 
     model_config = ConfigDict(extra="forbid")
 
@@ -477,6 +507,7 @@ class UserLogin(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: str = Field(..., max_length=255, example="acuarista@reef.com", description="Correo para restablecer contraseña")
+    captcha_token: Optional[str] = Field(None, max_length=2048, description="Token de Turnstile, si el servidor lo pidió")
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1190,6 +1221,13 @@ class PushSubscriptionCreate(BaseModel):
     notify_alerts: Optional[bool] = True
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("endpoint")
+    @classmethod
+    def only_browser_push_services(cls, v: str) -> str:
+        if not is_allowed_push_endpoint(v):
+            raise ValueError("El destino de la notificación no es un servicio push reconocido.")
+        return v
 
 class PushUnsubscribeRequest(BaseModel):
     endpoint: str = Field(..., max_length=2000)
