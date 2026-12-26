@@ -23,14 +23,20 @@ logger = logging.getLogger("aquapulse.rate_limits")
 # ------------------------------------------------------------------------------
 # Resolución de la IP real del cliente (P1.7)
 #
-# Cadena en producción:  navegador -> Vercel (rewrite /api/*) -> balanceador de Render -> uvicorn
+# Cadena en producción:  navegador -> Vercel (/api/*) -> Cloudflare de Render -> Render -> uvicorn
 #
+# En Render manda CF-Connecting-IP: todo su tráfico público entra por Cloudflare, que la escribe con
+# la IP que se conectó y rechaza (403) las peticiones que ya la traen, así que no se puede falsificar.
+# Si quien se conectó fue Vercel (lo prueba el secreto), el visitante es la entrada de
+# X-Forwarded-For que está justo a la izquierda de la IP de Vercel. Ver _render_client_ip.
+#
+# Fuera de Render se cuentan saltos en X-Forwarded-For.
 # Cada proxy AÑADE a la derecha de X-Forwarded-For la IP que se conectó con él; lo que esté a la
 # izquierda lo escribió quien hizo la petición y puede ser falso. Por eso nunca se toma la primera
 # entrada: se cuentan desde la derecha los saltos que sí son de confianza.
 #
-#   TRUSTED_PROXY_HOPS   Proxies delante de la app que no se pueden saltar (en Render: 1, su
-#                        balanceador; el contenedor no es accesible de otra forma).
+#   TRUSTED_PROXY_HOPS   Proxies delante de la app que no se pueden saltar. En Render solo se usa si
+#                        faltara CF-Connecting-IP.
 #   PROXY_SHARED_SECRET  Secreto que Vercel pone en la cabecera X-Proxy-Secret (transform "set"
 #                        de vercel.json, que pisa cualquier valor que mande el visitante). Si la
 #                        petición lo trae, se confía en un salto más: el de Vercel. Admite varios
@@ -41,6 +47,7 @@ logger = logging.getLogger("aquapulse.rate_limits")
 #                        aquí; con "*" toma la primera entrada (falsificable). No definirla en Render.
 # ------------------------------------------------------------------------------
 PROXY_SECRET_HEADER = "X-Proxy-Secret"
+INTERNAL_NETWORKS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 
 
 def _parse_ip(value: str) -> Optional[ipaddress._BaseAddress]:
@@ -100,16 +107,41 @@ def _has_valid_proxy_secret(request: Request) -> bool:
     return match
 
 
+def _render_client_ip(request: Request, peer: str) -> Optional[str]:
+    """IP del cliente según Cloudflare, o None si la app no está detrás del balanceador de Render."""
+    if os.getenv("RENDER", "").lower() != "true":  # Render define esta variable en sus servicios
+        return None
+    peer_ip = _parse_ip(peer)
+    connecting = _parse_ip(request.headers.get("CF-Connecting-IP") or "")
+    if connecting is None or peer_ip is None or not any(peer_ip in net for net in INTERNAL_NETWORKS):
+        return None
+
+    if _has_valid_proxy_secret(request):
+        # Se conectó Vercel. Cloudflare añadió su IP a la derecha de lo que mandó Vercel, así que
+        # vale la última aparición; lo que quede más a la izquierda pudo inventarlo el visitante.
+        chain = [_parse_ip(part) for part in (request.headers.get("X-Forwarded-For") or "").split(",")]
+        for i in range(len(chain) - 1, 0, -1):
+            if chain[i] == connecting:
+                if chain[i - 1] is not None:
+                    return str(chain[i - 1])
+                break
+        logger.warning("Petición de Vercel sin la IP del visitante en X-Forwarded-For; se agrupa por la de Vercel.")
+    return str(connecting)
+
+
 def get_client_ip(request: Request) -> str:
     """
     Resuelve la IP real del cliente sin confiar en cabeceras que el cliente pueda falsificar (P1.7).
 
-    Se arma la cadena X-Forwarded-For + [par TCP] y se recorre desde la derecha descartando:
+    En Render la da Cloudflare (_render_client_ip). En otro caso se arma la cadena X-Forwarded-For + [par TCP] y se recorre desde la derecha descartando:
       1. los primeros N saltos, con N = TRUSTED_PROXY_HOPS (+1 si llega el secreto de Vercel);
       2. después, cualquier salto cuya IP esté en FORWARDED_ALLOW_IPS.
     La primera entrada que no se descarta es el cliente. Si es ilegible se usa el par TCP.
     """
     peer = request.client.host if request.client else "127.0.0.1"
+    render_ip = _render_client_ip(request, peer)
+    if render_ip:
+        return render_ip
 
     forwarded = request.headers.get("X-Forwarded-For") or ""
     chain = [part.strip() for part in forwarded.split(",") if part.strip()]
@@ -135,6 +167,15 @@ def get_client_ip(request: Request) -> str:
     if client_ip is None:
         return peer
     return str(client_ip)
+
+
+def client_ip_key(request: Request) -> str:
+    """IP para contar intentos. En IPv6 se cuenta la red /64, que es lo que recibe cada conexión."""
+    client_ip = get_client_ip(request)
+    ip = _parse_ip(client_ip)
+    if ip is not None and ip.version == 6 and ip.ipv4_mapped is None:
+        return str(ipaddress.ip_network((ip, 64), strict=False))
+    return client_ip
 
 
 if os.getenv("ENVIRONMENT", "").lower() == "production" and "*" in os.getenv("FORWARDED_ALLOW_IPS", ""):
@@ -272,7 +313,7 @@ def begin_login_attempt(request: Request, email: str, captcha_token: Optional[st
     """
     now_ts = _now_ts()
     email_key = _email_key(email)
-    ip_key = f"ip:{get_client_ip(request)}"
+    ip_key = f"ip:{client_ip_key(request)}"
 
     db = SessionLocal()
     try:
@@ -355,7 +396,7 @@ def check_auth_rate_limit(request: Request, email: Optional[str] = None, captcha
     compartir IP (red móvil, o los nodos del proxy) y no deben quedar bloqueadas entre sí.
     Tolerante a múltiples usuarios tras CGNAT / IP móvil mediante ventana deslizante independiente.
     """
-    client_ip = get_client_ip(request)
+    client_ip = client_ip_key(request)
     now_utc = datetime.now(timezone.utc)
     now_ts = now_utc.timestamp()
     window_start = now_ts - AUTH_RATE_LIMIT_WINDOW_SECONDS
@@ -517,7 +558,7 @@ class UserScanQuotaManager:
 
             # 3. Verificar burst limit por IP (si request está disponible) en BD
             if request:
-                client_ip = get_client_ip(request)
+                client_ip = client_ip_key(request)
                 ip_burst_key = f"burst_ip:{client_ip}"
                 ip_burst_count = db.query(RateLimitRecord).filter(
                     RateLimitRecord.key == ip_burst_key,

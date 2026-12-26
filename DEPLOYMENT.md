@@ -86,70 +86,45 @@ navegador ──► Vercel (/api/* → reeftrack-api.onrender.com) ──► bal
 
 ### 5.1 Qué cabeceras llegan
 
-- **Vercel** manda al origen externo `x-forwarded-for` y `x-real-ip` con la IP pública del
-  visitante, además de `x-forwarded-host` y `x-forwarded-proto`
-  ([docs de rewrites](https://vercel.com/docs/rewrites)). Según sus docs sobrescribe el
-  `X-Forwarded-For` del visitante para evitar spoofing.
-- **Render** *añade* a la derecha de `X-Forwarded-For` la IP que se conectó a su balanceador, pero
-  no limpia lo que mande el cliente. El par TCP que ve uvicorn es una IP interna del balanceador.
-- Cualquiera puede llamar directo a `reeftrack-api.onrender.com` con un `X-Forwarded-For`,
-  `X-Real-IP` o `x-vercel-forwarded-for` inventado, así que ninguna de esas cabeceras prueba por sí
-  sola que la petición pasó por Vercel.
+- **Render** recibe todo su tráfico público a través de **Cloudflare**, que escribe
+  `CF-Connecting-IP` con la IP que se conectó. No se puede falsificar: si la petición ya trae esa
+  cabecera, Cloudflare la rechaza con un 403 (comprobado el 25/12/2026).
+- Render añade además una IP interna (`10.x`) al final de `X-Forwarded-For`, y no limpia lo que
+  mande el cliente. Por eso contar un solo salto daba una IP interna compartida por todos.
+- **Vercel** manda en `x-forwarded-for` la IP pública del visitante y sobrescribe lo que este envíe.
 
-| Camino | `X-Forwarded-For` que ve la app | Par TCP |
+| Camino | `CF-Connecting-IP` | `X-Forwarded-For` |
 | :--- | :--- | :--- |
-| Vercel → Render | `<visitante>, <salida de Vercel>` | balanceador |
-| Directo a Render | `<lo que invente el cliente>, <IP real del cliente>` | balanceador |
+| Vercel → Render | IP de salida de Vercel | `<visitante>, <salida de Vercel>, <10.x>` |
+| Directo a Render | IP real del cliente | `<lo que invente el cliente>, <IP real>, <10.x>` |
 
 ### 5.2 Estrategia
 
-1. **Contar saltos desde la derecha, nunca tomar la primera entrada.** Con `TRUSTED_PROXY_HOPS=1`
-   la app toma la entrada que añadió Render. En el camino directo eso es la IP real del atacante,
-   por mucho que invente a la izquierda.
-2. **Secreto compartido para el salto de Vercel.** Solo con la regla 1, todo el tráfico de Vercel
-   saldría con las pocas IPs de salida de Vercel y el límite volvería a ser casi global. Vercel
-   añade la cabecera `X-Proxy-Secret` con el transform `set` (que pisa cualquier valor que mande el
-   visitante); si coincide con `PROXY_SHARED_SECRET` (comparación en tiempo constante), la app
-   confía en un salto más y obtiene la IP del visitante. Funciona aunque Vercel anexara en vez de
-   sobrescribir, porque sigue contando desde la derecha.
-3. Si algo falla la app se equivoca hacia el lado seguro: sin secreto válido agrupa por IP de
-   salida de Vercel (más estricto), nunca acepta una IP inventada por el cliente.
+1. **En Render se usa `CF-Connecting-IP`** (Render define `RENDER=true`; no hay que configurar nada).
+2. **Secreto compartido para el salto de Vercel.** Solo con la regla 1, todos los que entran por la
+   web compartirían las pocas IP de salida de Vercel. Vercel añade `X-Proxy-Secret` (operación `set`,
+   que pisa lo que mande el visitante). Si coincide con `PROXY_SHARED_SECRET`, la app toma la entrada
+   de `X-Forwarded-For` que está justo a la izquierda de la IP de Vercel: la del visitante.
+3. Si algo falla, se equivoca hacia el lado estricto: sin secreto válido agrupa por la IP de Vercel;
+   nunca acepta una IP inventada por el cliente.
+4. En IPv6 los intentos se cuentan por red `/64`, porque cada conexión recibe una entera.
 
-### 5.3 Variables en Render (servicio `reeftrack-api`)
+### 5.3 Variables
 
-| Variable | Valor |
-| :--- | :--- |
-| `TRUSTED_PROXY_HOPS` | `1` |
-| `PROXY_SHARED_SECRET` | `openssl rand -hex 32` (el mismo valor que `ORIGIN_SECRET` en Vercel) |
-| `FORWARDED_ALLOW_IPS` | Eliminarla si existe. El valor por defecto (`127.0.0.1,::1`) hace que uvicorn no reescriba la IP del par |
+| Dónde | Variable | Valor |
+| :--- | :--- | :--- |
+| Vercel (Production) | `ORIGIN_SECRET` | `openssl rand -hex 32`, marcada como *Sensitive* |
+| Render | `PROXY_SHARED_SECRET` | El mismo valor |
+| Render | `FORWARDED_ALLOW_IPS` | Eliminarla si existe: con `*`, uvicorn toma la primera IP, que es falsificable |
 
-Para rotar el secreto: poner `PROXY_SHARED_SECRET=viejo,nuevo` en Render, cambiar
-`ORIGIN_SECRET` en Vercel y redesplegar, y luego dejar solo `nuevo`.
+Tras crear `ORIGIN_SECRET` hay que volver a desplegar en Vercel. Para rotarlo: poner
+`PROXY_SHARED_SECRET=viejo,nuevo` en Render, cambiar `ORIGIN_SECRET` en Vercel y redesplegar, y luego
+dejar solo `nuevo`.
 
-### 5.4 Lado Vercel (lo hace quien mantenga `vercel.json`)
+### 5.4 Regla en Vercel
 
-Un `rewrites` no admite transforms de cabeceras de petición; la forma documentada es una entrada
-de `routes` con `transforms`. `routes` no se puede mezclar con `rewrites`/`headers` en el mismo
-`vercel.json`, así que hay que migrar esas reglas a `routes`. Ejemplo de la regla del API:
-
-```json
-{
-  "src": "/api/(.*)",
-  "dest": "https://reeftrack-api.onrender.com/api/$1",
-  "transforms": [
-    {
-      "type": "request.headers",
-      "op": "set",
-      "target": { "key": "x-proxy-secret" },
-      "args": "$ORIGIN_SECRET",
-      "env": ["ORIGIN_SECRET"]
-    }
-  ]
-}
-```
-
-`ORIGIN_SECRET` debe existir en el proyecto de Vercel: si falta, Vercel manda el texto literal
-`$ORIGIN_SECRET`, que no coincide y la app cae al modo estricto.
+Está en `routes` de `vercel.json`, porque `rewrites` no permite añadir cabeceras a la petición. Si
+falta `ORIGIN_SECRET`, llega un valor que no coincide y la app agrupa por la IP de Vercel.
 
 ### 5.5 Comprobación tras desplegar
 
