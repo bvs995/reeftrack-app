@@ -68,6 +68,7 @@ Configurar estrictamente las siguientes variables en el panel del proveedor:
 | `TRUSTED_PROXY_HOPS` | `1` | Proxies que no se pueden saltar delante de la app (en Render: su balanceador). Ver §5 |
 | `PROXY_SHARED_SECRET` | `openssl rand -hex 32` | Mismo valor que `ORIGIN_SECRET` en Vercel; identifica el salto de Vercel. Ver §5 |
 | `FORWARDED_ALLOW_IPS` | **no definir** | uvicorn también la lee; con `*` o la red del balanceador reescribe la IP con la primera entrada de `X-Forwarded-For` (falsificable). Ver §5 |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Panel de Cloudflare → Turnstile | Captcha tras 5 contraseñas incorrectas. Sin las dos, la cuenta se bloquea 15 min a los 5 fallos en vez de pedir captcha |
 | `CRON_SECRET` | `openssl rand -hex 24` | Token secreto para invocar `/api/cron/send-reminders` |
 | `VAPID_PUBLIC_KEY` | Clave pública VAPID | Clave pública para notificaciones Web Push |
 | `VAPID_PRIVATE_KEY` | Clave privada VAPID | Clave privada del servidor para firma Web Push |

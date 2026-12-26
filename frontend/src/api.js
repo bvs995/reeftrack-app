@@ -115,17 +115,25 @@ async function authFetch(endpoint, options = {}) {
 
 // ----------------- ENDPOINTS DE AUTENTICACIÓN -----------------
 
-export async function loginUser(email, password) {
+// Error de autenticación con lo que el servidor indique: captcha pendiente o cuenta bloqueada.
+async function authError(res, fallback) {
+  const data = await res.json().catch(() => ({}));
+  const err = new Error(data.detail || fallback);
+  err.captchaSiteKey = data.captcha_required ? data.captcha_site_key : null;
+  err.lockedSeconds = data.locked ? data.retry_after : 0;
+  return err;
+}
+
+export async function loginUser(email, password, captchaToken = null) {
   const cleanEmail = (email || '').trim().toLowerCase();
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: cleanEmail, password }),
+    body: JSON.stringify({ email: cleanEmail, password, ...(captchaToken && { captcha_token: captchaToken }) }),
     credentials: 'include',
   });
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.detail || 'Error al iniciar sesión');
+    throw await authError(res, 'Error al iniciar sesión');
   }
   const data = await res.json();
   if (data.access_token) {
@@ -134,17 +142,16 @@ export async function loginUser(email, password) {
   return data;
 }
 
-export async function registerUser(email, password, fullName = null) {
+export async function registerUser(email, password, fullName = null, captchaToken = null) {
   const cleanEmail = (email || '').trim().toLowerCase();
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: cleanEmail, password, full_name: fullName ? fullName.trim() : null }),
+    body: JSON.stringify({ email: cleanEmail, password, full_name: fullName ? fullName.trim() : null, ...(captchaToken && { captcha_token: captchaToken }) }),
     credentials: 'include',
   });
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.detail || 'Error al registrar la cuenta');
+    throw await authError(res, 'Error al registrar la cuenta');
   }
   const data = await res.json();
   if (data.access_token) {
@@ -153,16 +160,15 @@ export async function registerUser(email, password, fullName = null) {
   return data;
 }
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordReset(email, captchaToken = null) {
   const cleanEmail = (email || '').trim().toLowerCase();
   const res = await fetch(`${API_BASE}/auth/forgot-password`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: cleanEmail }),
+    body: JSON.stringify({ email: cleanEmail, ...(captchaToken && { captcha_token: captchaToken }) }),
   });
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.detail || 'Error al solicitar restablecimiento de contraseña');
+    throw await authError(res, 'Error al solicitar restablecimiento de contraseña');
   }
   return res.json();
 }

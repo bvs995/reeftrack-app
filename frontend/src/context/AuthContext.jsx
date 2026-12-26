@@ -61,16 +61,16 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const data = await apiLogin(email, password);
+  const login = useCallback(async (email, password, captchaToken) => {
+    const data = await apiLogin(email, password, captchaToken);
     setToken(data.access_token);
     setUser(data.user);
     setIsAuthModalOpen(false);
     return data.user;
   }, []);
 
-  const register = useCallback(async (email, password, fullName) => {
-    const data = await apiRegister(email, password, fullName);
+  const register = useCallback(async (email, password, fullName, captchaToken) => {
+    const data = await apiRegister(email, password, fullName, captchaToken);
     setToken(data.access_token);
     setUser(data.user);
     setIsAuthModalOpen(false);

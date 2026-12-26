@@ -67,6 +67,16 @@ def get_user_tanks(
     return [TankResponse.model_validate(t) for t in tanks]
 
 
+def _check_tank_limit(current_user: User, db: Session):
+    if current_user.subscription_tier == "free":
+        tank_count = db.query(Tank).filter(Tank.user_id == current_user.id).count()
+        if tank_count >= 1:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Durante la fase de prueba cada cuenta puede registrar 1 acuario."
+            )
+
+
 @router.post(
     "/api/tanks",
     response_model=TankResponse,
@@ -79,14 +89,7 @@ def create_user_tank(
     db: Session = Depends(get_db)
 ):
     """Crea un acuario nuevo vinculado estrictamente al user_id activo."""
-    if current_user.subscription_tier == "free":
-        tank_count = db.query(Tank).filter(Tank.user_id == current_user.id).count()
-        if tank_count >= 1:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Durante la fase de prueba cada cuenta puede registrar 1 acuario."
-            )
-
+    _check_tank_limit(current_user, db)
     new_tank = Tank(
         user_id=current_user.id,
         name=payload.name.strip(),
@@ -109,6 +112,7 @@ def create_user_tank(
 
 
 def _create_aquarium_impl(payload: AquariumCreate, current_user: User, db: Session) -> TankResponse:
+    _check_tank_limit(current_user, db)
     new_tank = Tank(
         user_id=current_user.id,
         name=payload.name.strip(),

@@ -25,6 +25,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { tr } from '../i18nUi';
+import TurnstileWidget from './TurnstileWidget';
 
 export function evaluatePasswordStrength(pwd) {
   if (!pwd) {
@@ -149,6 +150,11 @@ export default function AuthModal({ isOpen, onClose }) {
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState(null);
 
+  // Captcha: aparece solo si el servidor lo pide (tras varios intentos fallidos).
+  const [captchaSiteKey, setCaptchaSiteKey] = useState(null);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
+
   // Detectar token de restablecimiento en la URL al abrir o montar
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -176,6 +182,7 @@ export default function AuthModal({ isOpen, onClose }) {
   // Determinar si el botón principal de envío debe estar deshabilitado
   const isSubmitDisabled = useMemo(() => {
     if (loading) return true;
+    if (captchaSiteKey && !captchaToken) return true;
     if (authModalTab === 'login') {
       return !email.trim() || !password;
     }
@@ -189,7 +196,7 @@ export default function AuthModal({ isOpen, onClose }) {
       return !resetToken.trim() || !newPassword || !confirmPassword || !resetStrength.isValid || !passwordsMatch;
     }
     return false;
-  }, [loading, authModalTab, email, password, registerStrength.isValid, resetToken, newPassword, confirmPassword, resetStrength.isValid, passwordsMatch]);
+  }, [loading, captchaSiteKey, captchaToken, authModalTab, email, password, registerStrength.isValid, resetToken, newPassword, confirmPassword, resetStrength.isValid, passwordsMatch]);
 
   if (!isOpen) return null;
 
@@ -205,6 +212,8 @@ export default function AuthModal({ isOpen, onClose }) {
     setError(null);
     setSuccessMsg(null);
     setDevResetInfo(null);
+    setCaptchaSiteKey(null);
+    setCaptchaToken(null);
     setShowPassword(false);
     setShowNewPassword(false);
     setShowConfirmPassword(false);
@@ -222,7 +231,8 @@ export default function AuthModal({ isOpen, onClose }) {
         if (!email.trim() || !password) {
           throw new Error(t('auth.errorEmpty'));
         }
-        await login(email.trim(), password);
+        await login(email.trim(), password, captchaToken);
+        setCaptchaSiteKey(null);
         if (onClose) onClose();
       } else if (authModalTab === 'register') {
         if (!email.trim() || !password) {
@@ -231,7 +241,8 @@ export default function AuthModal({ isOpen, onClose }) {
         if (!registerStrength.isValid) {
           throw new Error(tr("La contraseña no cumple con todos los requisitos de seguridad exigidos."));
         }
-        await register(email.trim(), password, fullName.trim() || null);
+        await register(email.trim(), password, fullName.trim() || null, captchaToken);
+        setCaptchaSiteKey(null);
         setSuccessMsg(t('auth.registerSuccess'));
         setTimeout(() => {
           if (onClose) onClose();
@@ -240,7 +251,8 @@ export default function AuthModal({ isOpen, onClose }) {
         if (!email.trim()) {
           throw new Error(t('auth.errorEmpty'));
         }
-        const res = await requestPasswordReset(email.trim());
+        const res = await requestPasswordReset(email.trim(), captchaToken);
+        setCaptchaSiteKey(null);
         setSuccessMsg(t('auth.resetLinkSent'));
         if (res.reset_url_dev || res.reset_token_dev) {
           setDevResetInfo({
@@ -274,9 +286,19 @@ export default function AuthModal({ isOpen, onClose }) {
         }, 2000);
       }
     } catch (err) {
-      setError(err.message || 'Error en la solicitud');
+      if (err.lockedSeconds) {
+        const minutes = Math.max(1, Math.ceil(err.lockedSeconds / 60));
+        setError(tr('Demasiados intentos fallidos. El acceso a esta cuenta está bloqueado por {min} min. También puedes restablecer tu contraseña.').replace('{min}', minutes));
+        setCaptchaSiteKey(null);
+      } else {
+        setError(err.message ? tr(err.message) : 'Error en la solicitud');
+        if (err.captchaSiteKey) setCaptchaSiteKey(err.captchaSiteKey);
+      }
     } finally {
       setLoading(false);
+      // El token del captcha sirve una sola vez.
+      setCaptchaToken(null);
+      setCaptchaRound((n) => n + 1);
     }
   };
 
@@ -618,6 +640,10 @@ export default function AuthModal({ isOpen, onClose }) {
                 <span>{t('auth.devLinkAction')}</span>
               </button>
             </div>
+          )}
+
+          {captchaSiteKey && authModalTab !== 'reset' && (
+            <TurnstileWidget key={captchaRound} siteKey={captchaSiteKey} onToken={setCaptchaToken} />
           )}
 
           {/* Botón Principal de Envío */}

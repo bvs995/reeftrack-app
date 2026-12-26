@@ -359,11 +359,17 @@ def endpoint_analizar_acuario(
             detail="Lectura de cámara en estado borrador (sin confirmar): toda lectura por visión es un borrador que el usuario debe confirmar o corregir antes de usarse en un diagnóstico."
         )
 
+    target_id = data.tank_id or data.acuario_id
+    if target_id and not db.query(Tank.id).filter(Tank.id == target_id, Tank.user_id == current_user.id).first():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Acuario no encontrado o no pertenece a tu cuenta."
+        )
+
     scan_quota_manager.check_and_consume(current_user.id, current_user.subscription_tier, current_user.is_admin, request=request)
 
     try:
         data_dict = data.model_dump() if hasattr(data, "model_dump") else data.dict()
-        target_id = data.tank_id or data.acuario_id
         resultado_ia = analizar_parametros_estructurado(
             data_dict,
             db=db,

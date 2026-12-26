@@ -1,7 +1,7 @@
 # Política de Privacidad de AquaReef
 
-**Fecha de entrada en vigor**: 19 de diciembre de 2026
-**Versión**: 1.2
+**Fecha de entrada en vigor**: 25 de diciembre de 2026
+**Versión**: 1.3
 
 <!-- NOTA PARA REVISIÓN LEGAL: borrador redactado a partir de lo que hace la app (no es asesoría legal). Revisar contra la LFPDPPP vigente (aviso de privacidad integral, derechos ARCO, transferencias), y GDPR/CCPA si habrá usuarios en la UE o California. Completar los datos marcados entre corchetes antes de publicar. -->
 
@@ -86,7 +86,7 @@ Solo con los proveedores necesarios para que la app funcione, que los tratan por
 | **Vercel** | Alojamiento de la web y paso de las peticiones a la API | Datos en tránsito y registros técnicos | Estados Unidos y red global |
 | **Google (Gemini API)** | Diagnósticos y lectura de fotos | Lo descrito en la sección 3 | Estados Unidos y otros |
 | **Resend** | Envío de correos (verificación, recuperación) | Tu correo y el contenido de esos correos | Estados Unidos |
-| **Cloudflare** | Dominio y reenvío de correos que nos escribes | Correos enviados a direcciones `@aquareef.app` | Red global |
+| **Cloudflare** | Dominio, reenvío de correos que nos escribes y verificación contra robots (Turnstile), que solo aparece tras varios intentos fallidos de acceso | Correos enviados a direcciones `@aquareef.app`; en la verificación, tu IP y datos técnicos del navegador | Red global |
 | **Servicio push de tu navegador** (Google, Mozilla o Apple) | Entregar notificaciones | Contenido de la notificación | Según tu navegador |
 
 Al usar estos proveedores, tus datos se almacenan y procesan **fuera de México**, principalmente en Estados Unidos. Solo compartiremos datos con autoridades cuando la ley lo exija.
